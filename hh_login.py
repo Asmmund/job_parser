@@ -1,7 +1,7 @@
 """Interactive hh.ru login: sends an SMS code and waits for the code in a file.
 
 Usage:
-  python hh_login.py --phone +79788310799 --code-file /tmp/hh_code.txt
+  python hh_login.py --phone +7XXXXXXXXXX --code-file /tmp/hh_code.txt
 
 Writes status to /tmp/hh_login_status.txt (waiting | ok | failed:<reason>).
 Keeps the authenticated browser profile in ./.hh_profile for later runs.
