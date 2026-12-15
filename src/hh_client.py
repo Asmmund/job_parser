@@ -103,6 +103,7 @@ class HHClient:
 
         self._guard_captcha()
 
+        # Russian markers below are hh.ru UI text and cannot be translated.
         body = self.page.inner_text("body")[:4000].lower()
         if "/account/login" in self.page.url:
             if "код" in body and ("смс" in body or "sms" in body or "по коду" in body):

@@ -27,12 +27,13 @@ QUERIES = [
 ]
 
 # Role words that must appear in the TITLE for the vacancy to be considered
+# (Russian terms included on purpose: hh.ru titles are Russian)
 ROLE_OK = [
     "delivery", "руководител", "manager", "менеджер", "owner", "director",
     "директор", "lead", "ведущий", "head", "program", "программ", "cto",
 ]
 
-# Titles that are wrong roles for a delivery manager
+# Titles that are wrong roles for a delivery manager (Russian and English)
 TITLE_REJECT = [
     "разработчик", "developer", "backend", "frontend", "devops", "sre",
     "аналитик", "analyst", "тестировщик", "qa", "data scientist", "engineer",
@@ -43,6 +44,7 @@ TITLE_REJECT = [
     "php", "ruby", "python", "mobile", "android", "ios",
 ]
 
+# Domain keywords, Russian and English, matched against the vacancy text
 DOMAIN_HINTS = [
     "crm", "bi", "dwh", "etl", "salesforce", "elma", "ai", "ml", "ии",
     "fintech", "банк", "интеграц", "миграц", "agile", "scrum", "pmp",

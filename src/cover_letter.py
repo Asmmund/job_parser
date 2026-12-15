@@ -57,6 +57,8 @@ def cover_letter(vacancy, profile):
     company = vacancy.get("company") or "your team"
     snippet = (vacancy.get("requirements") or "").lower()
 
+    # Russian stems below match Russian vacancy text; the letter language follows
+    # the vacancy language.
     chosen = []
     if any(k in snippet for k in ("crm", "salesforce", "elma", "миграц")):
         chosen.append(profile.strengths[2])
