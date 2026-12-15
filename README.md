@@ -37,6 +37,17 @@ PYTHONPATH=src:. ./venv/bin/python auto_apply.py apply --letters letters_batch.j
 PYTHONPATH=src:. ./venv/bin/python manual.py --url https://hh.ru/vacancy/140400298
 ```
 
+## Ветвление и pull requests
+
+Прямые пуши в `main` запрещены — установлен локальный хук `.githooks/pre-push`.
+Новая функциональность идёт через ветку и pull request, см. [CONTRIBUTING.md](CONTRIBUTING.md).
+
+```bash
+git checkout -b feature/<name>
+git commit -am "<area>: what changed"
+git push -u origin feature/<name>
+```
+
 ## Тесты
 
 ```bash
