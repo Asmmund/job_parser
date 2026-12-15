@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+venv/
+.venv/
+
+# hh.ru authenticated browser profile (session cookies — never commit)
+.hh_profile/
+
+# Local secrets and runtime artefacts
+.env
+*.log
+applied_log.json
+seen_jobs.json
+
+# macOS
+.DS_Store
