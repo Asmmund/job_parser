@@ -13,6 +13,7 @@ def apply_one(client, url, letter):
     p.wait_for_timeout(3000)
 
     body = p.inner_text("body")
+    # hh.ru reports success with a Russian marker
     if "Отклик отправлен" in body or "Response sent" in body:
         return "already"
 

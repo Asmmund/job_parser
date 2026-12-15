@@ -1,46 +1,53 @@
 # hh.ru job agent (Igor)
 
-Ищет вакансии на hh.ru под профиль Антона Ермоленко, отбирает релевантные,
-пишет сопроводительные письма и отправляет отклики; отчёт публикует в Slack как «Igor».
+Finds hh.ru vacancies that match Anton Ermolenko's profile, filters and ranks them,
+writes cover letters, submits applications, and reports to Slack as "Igor".
 
-## Установка
+## Setup
 
 ```bash
 python3 -m venv venv
 ./venv/bin/pip install playwright requests pypdf pytest
 ```
 
-Вход в hh.ru (SMS-код приходит на телефон, код кладётся в файл):
+hh.ru login (an SMS code is sent to the phone; put the code into a file):
 
 ```bash
 PYTHONPATH=src ./venv/bin/python hh_login.py --phone +7XXXXXXXXXX --code-file /tmp/hh_code.txt
-# затем: echo <КОД> > /tmp/hh_code.txt
+# then: echo <CODE> > /tmp/hh_code.txt
 ```
 
-Сессия сохраняется в `./.hh_profile` (в git не попадает).
+The session is stored in `./.hh_profile`, which is git-ignored.
 
-## Запуск
+## Running
 
 ```bash
 export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..."
 
-# 1. собрать вакансии за последние 2 суток (кэш seen_jobs.json, пакет triage_packet.json)
+# 1. collect vacancies published in the last 2 days
+#    (dedupe via seen_jobs.json, compact package in triage_packet.json)
 PYTHONPATH=src:. ./venv/bin/python auto_apply.py fetch --days 2 --pages 2 --max-details 40
 
-# 2. отправить отклики по письмам из letters_batch.json
+# 2. submit the applications described by letters_batch.json
 PYTHONPATH=src:. ./venv/bin/python auto_apply.py apply --letters letters_batch.json
 
-# 3. отчёт в Slack
+# 3. post the Slack report
 ./venv/bin/python post_report.py
 
-# ручной шаг (анкета работодателя, капча) — видимое окно Chrome
+# manual step (employer questionnaire, captcha) in a visible Chrome window
 PYTHONPATH=src:. ./venv/bin/python manual.py --url https://hh.ru/vacancy/140400298
 ```
 
-## Ветвление и pull requests
+## Tests
 
-Прямые пуши в `main` запрещены — установлен локальный хук `.githooks/pre-push`.
-Новая функциональность идёт через ветку и pull request, см. [CONTRIBUTING.md](CONTRIBUTING.md).
+```bash
+./venv/bin/python -m pytest tests/ -v
+```
+
+## Branching and pull requests
+
+Direct pushes to `main` are blocked by `.githooks/pre-push`. New features and fixes go
+through a branch and a pull request; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 git checkout -b feature/<name>
@@ -48,23 +55,27 @@ git commit -am "<area>: what changed"
 git push -u origin feature/<name>
 ```
 
-## Тесты
+## Layout
 
-```bash
-./venv/bin/python -m pytest tests/ -v
-```
+- `src/hh_client.py` — Playwright client for hh.ru: login, search, vacancy details, apply.
+- `src/cover_letter.py` — candidate profile and the cover letter builder.
+- `auto_apply.py` — main pipeline: `fetch` and `apply`.
+- `hh_login.py` — interactive SMS-code login.
+- `manual.py` — visible window for manual steps.
+- `post_report.py` — Slack report.
 
-## Структура
+## Language policy
 
-- `src/hh_client.py` — Playwright-клиент hh.ru: логин, поиск, детали вакансии, отклик.
-- `src/cover_letter.py` — профиль кандидата и шаблон письма.
-- `auto_apply.py` — основной пайплайн: fetch / apply.
-- `hh_login.py` — интерактивный вход по SMS-коду.
-- `manual.py` — видимое окно для ручных шагов.
-- `post_report.py` — отчёт в Slack.
+Code, comments, commit messages, documentation and Slack messages are English.
+Cover letter bodies in `letters_batch.json` and `applications.json` stay in the language
+of the vacancy (Russian for RU postings), because they are sent to employers verbatim.
+Search terms and title filters are Russian strings on purpose: they are matched against
+hh.ru content.
 
-## Ограничения
+## Limitations
 
-- Капчу hh.ru проходит оператор в видимом окне; headless на массовых откликах блокируется.
-- Отклики с анкетой работодателя требуют ответов на вопросы.
-- Вакансии с требованием постоянного нахождения вне РФ (например, в Узбекистане) пропускаются.
+- hh.ru captchas are solved by the operator in the visible window; headless runs are
+  blocked on bulk applications.
+- Vacancies with an employer questionnaire need the questions answered before applying.
+- Vacancies that require permanent presence outside Russia (for example in Uzbekistan)
+  are skipped.

@@ -24,7 +24,7 @@ def main():
         client._goto(args.url)
         page.wait_for_timeout(3000)
         print(f"OPEN {page.url}", flush=True)
-        print("Оператор работает в окне Chrome. Закройте окно или дождитесь таймаута.", flush=True)
+        print("Operator works in the Chrome window. Close it or wait for the timeout.", flush=True)
 
         deadline = args.minutes * 60
         waited = 0

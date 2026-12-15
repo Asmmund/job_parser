@@ -8,6 +8,7 @@ import sys
 from hh_client import HHClient
 from src.cover_letter import load_profile, cover_letter
 
+# Russian strings below are hh.ru search terms and stay untranslated by design.
 QUERIES = [
     "delivery manager",
     "руководитель проектов",
