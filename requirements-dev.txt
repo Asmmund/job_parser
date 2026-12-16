@@ -1,0 +1,6 @@
+-r requirements.txt
+
+# Test + lint tooling used by the pull-request workflow (.github/workflows/ci.yml).
+# ruff is pinned so a new release cannot silently change what CI gates on.
+pytest>=8
+ruff==0.17.7

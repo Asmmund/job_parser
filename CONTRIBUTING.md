@@ -25,10 +25,18 @@ push to `main` by passing `--no-verify`: the hook exists because `main` must sta
 ## Pull request checklist
 
 - [ ] Scope is one feature or one fix, no unrelated changes
+- [ ] `./venv/bin/ruff check .` passes locally
 - [ ] `./venv/bin/python -m pytest tests/ -v` passes locally
 - [ ] No secrets, tokens or personal data in the diff (see `.gitignore`)
 - [ ] Behaviour change is stated in the PR description: what was, what is now
 - [ ] Failure mode is described: what happens if this breaks
+
+## CI on pull requests
+
+`.github/workflows/ci.yml` runs on every pull request (and on pushes to `main`):
+`ruff check .` and `pytest tests/ -q` on Python 3.12. Install the same tools with
+`./venv/bin/pip install -r requirements-dev.txt` and run both commands before
+pushing; the PR is not ready to merge while the `tests + lint` job is red.
 
 ## Data and secrets
 

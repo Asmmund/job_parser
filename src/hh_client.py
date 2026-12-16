@@ -1,12 +1,11 @@
 """hh.ru client via Playwright browser automation (login, search, apply)."""
 import os
-import re
 import signal
 import sys
 import threading
 import time
 
-from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+from playwright.sync_api import sync_playwright
 
 BASE = "https://hh.ru"
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "

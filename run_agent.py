@@ -6,7 +6,7 @@ import pathlib
 import sys
 
 from hh_client import HHClient
-from src.cover_letter import load_profile, cover_letter
+from src.cover_letter import cover_letter, load_profile
 
 # Russian strings below are hh.ru search terms and stay untranslated by design.
 QUERIES = [

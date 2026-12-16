@@ -1,0 +1,13 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+exclude = ["venv", ".hh_profile", ".git"]
+
+[tool.ruff.lint]
+# Pragmatic set for a small automation repo: pyflakes + pycodestyle errors,
+# import order, bugbear and pyupgrade. Explicit, so a new ruff release does not
+# silently change what CI gates on.
+select = ["E4", "E7", "E9", "F", "I", "W", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

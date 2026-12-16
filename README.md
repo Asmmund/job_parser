@@ -58,11 +58,17 @@ crash cannot lose work that already cost a page load. Browser teardown is capped
 `HH_CLOSE_TIMEOUT` seconds (default 20) and exits with a warning instead of hanging
 the scheduled run. The report reads its counts from `run_meta.json`, written by `fetch`.
 
-## Tests
+## Tests and lint
 
 ```bash
+./venv/bin/pip install -r requirements-dev.txt   # pytest + pinned ruff
+./venv/bin/ruff check .
 ./venv/bin/python -m pytest tests/ -v
 ```
+
+CI runs the same two commands on every pull request (and on pushes to `main`):
+`.github/workflows/ci.yml`, job `tests + lint`. Lint rules live in `pyproject.toml`;
+tests do not need Playwright browsers.
 
 ## Branching and pull requests
 

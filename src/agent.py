@@ -1,7 +1,8 @@
 import os
-import json
+
 import requests
 from pypdf import PdfReader
+
 
 class JobAgent:
     def __init__(self, slack_webhook_url=None):
@@ -14,7 +15,7 @@ class JobAgent:
         text = ""
         for page in reader.pages:
             text += page.extract_text() or ""
-        
+
         # Simple extraction logic for demonstration
         skills = ["Python", "Architecture", "Management", "Agile", "API"]
         found_skills = [skill for skill in skills if skill.lower() in text.lower()]
@@ -32,7 +33,7 @@ class JobAgent:
     def send_slack_notification(self, vacancies: list) -> bool:
         if not self.slack_webhook_url:
             return False
-        
+
         blocks = [
             {"type": "section", "text": {"type": "mrkdwn", "text": f"*Igor found {len(vacancies)} new matching vacancies:*"}},
             {"type": "divider"}
@@ -42,7 +43,7 @@ class JobAgent:
                 "type": "section",
                 "text": {"type": "mrkdwn", "text": f"• *{v['title']}* at {v['company']}\n<{v['url']}|View Vacancy>"}
             })
-        
+
         payload = {"username": "Igor", "blocks": blocks}
         response = requests.post(self.slack_webhook_url, json=payload)
         return response.status_code == 200
