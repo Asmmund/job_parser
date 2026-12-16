@@ -1,6 +1,9 @@
 """hh.ru client via Playwright browser automation (login, search, apply)."""
 import os
 import re
+import signal
+import sys
+import threading
 import time
 
 from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
@@ -14,11 +17,23 @@ class HHError(RuntimeError):
     pass
 
 
+class _TeardownTimeout(TimeoutError):
+    """Raised from a SIGALRM handler when browser teardown overruns its budget."""
+
+
 class HHClient:
-    def __init__(self, headless=True, profile_dir=None, timeout=12000):
+    def __init__(self, headless=True, profile_dir=None, timeout=12000,
+                 captcha_wait=None, close_timeout=None):
         self.headless = headless
         self.timeout = timeout
         self.profile_dir = profile_dir or os.path.expanduser("~/.hh_agent_profile")
+        # A visible browser lets the operator solve the captcha instead of
+        # failing the whole run; headless runs keep the old fail-fast behaviour.
+        if captcha_wait is None:
+            captcha_wait = 0 if headless else int(os.getenv("CAPTCHA_WAIT_SECONDS", "180"))
+        self.captcha_wait = captcha_wait
+        self.close_timeout = (close_timeout if close_timeout is not None
+                              else int(os.getenv("HH_CLOSE_TIMEOUT", "20")))
         self._pw = None
         self._ctx = None
         self.page = None
@@ -47,15 +62,53 @@ class HHClient:
         self.page.set_default_timeout(self.timeout)
 
     def close(self):
-        try:
-            if self._ctx:
-                self._ctx.close()
-        finally:
-            if self._pw:
-                self._pw.stop()
-            self._ctx = None
-            self._pw = None
+        """Tear the browser down, never waiting on it forever.
 
+        Playwright's context.close() can block when Chromium is busy with a
+        submitted form. All results are already on disk by then, so a stuck
+        teardown only costs the exit status: it must not hang the scheduled run.
+        """
+        self._teardown(self._ctx, lambda c: c.close(), "context")
+        self._teardown(self._pw, lambda p: p.stop(), "driver")
+        self._ctx = None
+        self._pw = None
+
+    def _teardown(self, target, action, label):
+        """Run one teardown step under a hard deadline; hard-exit if it sticks."""
+        if target is None:
+            return
+        armed = self.close_timeout and hasattr(signal, "SIGALRM") and threading.current_thread() is threading.main_thread()
+        previous = None
+        if armed:
+            def _timeout(signum, frame):
+                raise _TeardownTimeout(label)
+            try:
+                previous = signal.signal(signal.SIGALRM, _timeout)
+                signal.setitimer(signal.ITIMER_REAL, self.close_timeout)
+            except (ValueError, OSError):
+                armed = False
+        stuck = False
+        try:
+            action(target)
+        except _TeardownTimeout:
+            stuck = True
+        except Exception:
+            pass
+        finally:
+            if armed:
+                try:
+                    signal.setitimer(signal.ITIMER_REAL, 0)
+                    signal.signal(signal.SIGALRM, previous)
+                except (ValueError, OSError):
+                    pass
+        if stuck:
+            # The driver process is still alive and would hold the exit; the run
+            # result is already persisted, so leave without waiting for it.
+            print(f"[warn] {label} teardown exceeded {self.close_timeout}s, exiting now",
+                  file=sys.stderr, flush=True)
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os._exit(0)
     # ---------- auth ----------
     def is_logged_in(self):
         self.page.goto(f"{BASE}/applicant/resumes", wait_until="domcontentloaded")
@@ -122,12 +175,24 @@ class HHClient:
                 pass
 
     def _guard_captcha(self):
+        if not self._captcha_present():
+            return
+        if self.captcha_wait > 0:
+            print("[captcha] solve it in the open browser window...", flush=True)
+            deadline = time.time() + self.captcha_wait
+            while time.time() < deadline:
+                self.page.wait_for_timeout(5000)
+                if not self._captcha_present():
+                    print("[captcha] cleared", flush=True)
+                    return
+        raise HHError("hh.ru captcha encountered - run with a visible browser and solve it manually")
+
+    def _captcha_present(self):
         try:
             body = self.page.inner_text("body")[:3000].lower()
         except Exception:
-            return
-        if "подтвердите, что вы не робот" in body or "captcha" in body:
-            raise HHError("hh.ru captcha encountered - run with headless=False and solve manually")
+            return False
+        return "подтвердите, что вы не робот" in body or "captcha" in body
 
     # ---------- search ----------
     def search(self, text, area=1, page_no=0, order_by="publication_time", extra=None):
@@ -260,17 +325,20 @@ class HHClient:
         if "robot" in blob or "captcha" in blob or "invalid text" in blob:
             # Give the operator time to solve the captcha in the visible browser
             print("[captcha] solve the captcha in the browser window...", flush=True)
-            for _ in range(int(os.getenv("CAPTCHA_WAIT_SECONDS", "180")) // 5):
+            deadline = time.time() + self.captcha_wait
+            while time.time() < deadline:
                 self.page.wait_for_timeout(5000)
                 alerts = read_alerts()
                 blob = " ".join(alerts).lower()
                 if "robot" not in blob and "captcha" not in blob and "invalid text" not in blob:
+                    print("[captcha] cleared", flush=True)
                     break
-            try:
-                submit.click()
-                self.page.wait_for_timeout(4500)
-            except Exception:
-                pass
+            if submit.count() > 0:
+                try:
+                    submit.click()
+                    self.page.wait_for_timeout(4500)
+                except Exception:
+                    pass
             alerts = read_alerts()
 
         if any(("sent" in a.lower()) or ("отправлен" in a.lower()) for a in alerts):

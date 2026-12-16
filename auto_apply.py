@@ -10,6 +10,7 @@ import json
 import os
 import pathlib
 import sys
+import time
 
 from hh_client import HHClient
 
@@ -98,12 +99,12 @@ def cmd_fetch(args):
     cache_path = pathlib.Path(args.cache)
     cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
 
-    with HHClient(headless=True, profile_dir="./.hh_profile") as client:
+    out, skipped, cached = [], 0, 0
+    with HHClient(headless=args.headless, profile_dir="./.hh_profile") as client:
         jobs = fetch_area(client, args.area, args.pages, days=args.days)
         print(f"[*] {len(jobs)} title-filtered vacancies (published in last {args.days} days)",
               file=sys.stderr)
 
-        out, skipped, cached = [], 0, 0
         for i, job in enumerate(jobs[: args.max_details], 1):
             vid = job["url"].rstrip("/").split("/")[-1]
             known = cache.get(vid, {})
@@ -117,6 +118,8 @@ def cmd_fetch(args):
                 continue
             if d.get("already_responded"):
                 skipped += 1
+                cache[vid] = {"status": "already", "title": d.get("title", "")}
+                cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2))
                 continue
             if not d.get("description"):
                 continue
@@ -125,20 +128,33 @@ def cmd_fetch(args):
             out.append(d)
             cache[d["url"].rstrip("/").split("/")[-1]] = {
                 "status": "seen", "title": d.get("title", "")}
+            # Persist after every vacancy: a crash or a slow teardown must not
+            # throw away details that already cost a page load.
+            cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2))
             print(f"[{i}] open: {d.get('title', '')[:60]}", file=sys.stderr)
 
-    pathlib.Path(args.out).write_text(json.dumps(out, ensure_ascii=False, indent=2))
+        pathlib.Path(args.out).write_text(json.dumps(out, ensure_ascii=False, indent=2))
 
-    packet = [{
-        "id": j["url"].rstrip("/").split("/")[-1],
-        "title": j.get("title", ""),
-        "company": j.get("company", ""),
-        "salary": j.get("salary", ""),
-        "score": j.get("score", 0),
-        "description": (j.get("description") or "")[:400],
-    } for j in out]
-    pathlib.Path(args.packet).write_text(json.dumps(packet, ensure_ascii=False, indent=2))
-    cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2))
+        packet = [{
+            "id": j["url"].rstrip("/").split("/")[-1],
+            "title": j.get("title", ""),
+            "company": j.get("company", ""),
+            "salary": j.get("salary", ""),
+            "score": j.get("score", 0),
+            "description": (j.get("description") or "")[:400],
+        } for j in out]
+        pathlib.Path(args.packet).write_text(json.dumps(packet, ensure_ascii=False, indent=2))
+        cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2))
+        # The reporting step needs the search-window size, which is not
+        # recoverable from the 40 vacancies that were opened in detail.
+        pathlib.Path(args.meta).write_text(json.dumps({
+            "found": len(jobs),
+            "opened": len(out),
+            "already_responded": skipped,
+            "skipped_from_cache": cached,
+            "days": args.days,
+            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        }, ensure_ascii=False, indent=2))
 
     print(f"[*] {len(out)} open vacancies -> {args.out}; triage packet -> {args.packet}",
           file=sys.stderr)
@@ -169,6 +185,9 @@ def cmd_apply(args):
             if not ok and msg == "no_letter_field":
                 msg = "blocked:employer_questionnaire"
             log[vid] = "sent" if ok else msg
+            # Record the outcome before moving on: the browser teardown at the
+            # end of the run can stall, and this log is what prevents duplicates.
+            log_path.write_text(json.dumps(log, ensure_ascii=False, indent=2))
             cache_path = pathlib.Path("seen_jobs.json")
             cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
             cache[vid] = {"status": "sent" if ok else "open", "title": item.get("title", "")}
@@ -192,7 +211,11 @@ def main():
     f.add_argument("--days", type=int, default=2)
     f.add_argument("--cache", default="seen_jobs.json")
     f.add_argument("--packet", default="triage_packet.json")
+    f.add_argument("--meta", default="run_meta.json")
     f.add_argument("--recheck", action="store_true")
+    f.add_argument("--headless", action="store_true",
+                   help="run without a visible browser (a captcha then fails the run)")
+    f.add_argument("--headed", action="store_true", default=True)
     f.set_defaults(func=cmd_fetch)
 
     a = sub.add_parser("apply")

@@ -6,9 +6,23 @@ writes cover letters, submits applications, and reports to Slack as "Igor".
 ## Setup
 
 ```bash
-python3 -m venv venv
+# Homebrew Python, not Apple's /usr/bin/python3: that build links against
+# LibreSSL 2.8.3 and cannot complete a TLS handshake with hooks.slack.com
+# (SSLEOFError), so the Slack report could never be posted.
+/opt/homebrew/bin/python3.12 -m venv venv
 ./venv/bin/pip install playwright requests pypdf pytest
 ```
+
+Secrets live in a git-ignored `.env` beside this README rather than in the shell
+of a scheduled run:
+
+```bash
+printf 'SLACK_WEBHOOK_URL=%s\n' "<webhook>" > .env
+chmod 600 .env   # .env is listed in .gitignore
+```
+
+Scripts call `env_file.load_env()` (see `src/env_file.py`); a real environment
+variable always wins over the file.
 
 hh.ru login (an SMS code is sent to the phone; put the code into a file):
 
@@ -22,8 +36,6 @@ The session is stored in `./.hh_profile`, which is git-ignored.
 ## Running
 
 ```bash
-export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..."
-
 # 1. collect vacancies published in the last 2 days
 #    (dedupe via seen_jobs.json, compact package in triage_packet.json)
 PYTHONPATH=src:. ./venv/bin/python auto_apply.py fetch --days 2 --pages 2 --max-details 40
@@ -37,6 +49,14 @@ PYTHONPATH=src:. ./venv/bin/python auto_apply.py apply --letters letters_batch.j
 # manual step (employer questionnaire, captcha) in a visible Chrome window
 PYTHONPATH=src:. ./venv/bin/python manual.py --url https://hh.ru/vacancy/140400298
 ```
+
+`fetch` and `apply` open a visible browser by default so the operator can clear a
+captcha; `--headless` hides it and a captcha then fails the run instead.
+
+Both commands save after every vacancy (`seen_jobs.json`, `applied_log.json`), so a
+crash cannot lose work that already cost a page load. Browser teardown is capped by
+`HH_CLOSE_TIMEOUT` seconds (default 20) and exits with a warning instead of hanging
+the scheduled run. The report reads its counts from `run_meta.json`, written by `fetch`.
 
 ## Tests
 
@@ -74,8 +94,9 @@ hh.ru content.
 
 ## Limitations
 
-- hh.ru captchas are solved by the operator in the visible window; headless runs are
-  blocked on bulk applications.
+- hh.ru captchas are solved by the operator in the visible window; `fetch` and
+  `apply` open a visible browser by default for exactly that reason. A headless
+  run (`--headless`) fails on a captcha instead of waiting.
 - Vacancies with an employer questionnaire need the questions answered before applying.
 - Vacancies that require permanent presence outside Russia (for example in Uzbekistan)
   are skipped.
