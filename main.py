@@ -4,11 +4,12 @@ import os
 import sys
 
 from src.agent import JobAgent
+from src.cover_letter import DEFAULT_RESUME
 
 
 def main():
     slack_url = os.getenv("SLACK_WEBHOOK_URL")
-    resume_path = os.getenv("RESUME_PATH", "/Users/antonyermolenko/Documents/Ermolenko_Anton_Resume_EN_v2.pdf")
+    resume_path = os.getenv("RESUME_PATH", DEFAULT_RESUME)
 
     agent = JobAgent(slack_webhook_url=slack_url)
 
