@@ -11,6 +11,7 @@ import pathlib
 import sys
 import time
 
+import zarplata_client
 from hh_client import HHClient
 
 QUERIES = [
@@ -81,7 +82,7 @@ def score(job):
     return s
 
 
-def fetch_area(client, area, pages, days=2):
+def fetch_area(client, area, pages, days=2, zarplata=zarplata_client):
     seen = {}
     extra = {"search_period": days} if days else None
     for q in QUERIES:
@@ -92,6 +93,7 @@ def fetch_area(client, area, pages, days=2):
                 print(f"[warn] {q} p{pg}: {e}", file=sys.stderr)
                 continue
             for v in items:
+                v["origin"] = "hh"
                 if v["url"] in seen or not prefilter(v["title"]):
                     continue
                 v["query"] = q
@@ -100,6 +102,21 @@ def fetch_area(client, area, pages, days=2):
             print(f"[*] {q} p{pg}: {len(items)} raw, total {len(seen)}", file=sys.stderr)
             if not items:
                 break
+        if zarplata is None:
+            continue
+        try:
+            items = zarplata.search(q, area=area, days=days)
+        except Exception as e:
+            print(f"[warn] zarplata {q}: {e}", file=sys.stderr)
+            items = []
+        for v in items:
+            # zarplata items carry the hh.ru URL, so one id is one key for both sources
+            if v["url"] in seen or not prefilter(v["title"]):
+                continue
+            v["query"] = q
+            v["score"] = score(v)
+            seen[v["url"]] = v
+        print(f"[*] {q} zarplata: {len(items)} raw, total {len(seen)}", file=sys.stderr)
     return sorted(seen.values(), key=lambda v: -v["score"])
 
 
@@ -134,6 +151,7 @@ def cmd_fetch(args):
                 continue
             d["score"] = job["score"]
             d["query"] = job.get("query", "")
+            d["origin"] = job.get("origin", "hh")
             out.append(d)
             cache[d["url"].rstrip("/").split("/")[-1]] = {
                 "status": "seen", "title": d.get("title", ""), "ts": int(time.time())}
@@ -150,6 +168,7 @@ def cmd_fetch(args):
             "company": j.get("company", ""),
             "salary": j.get("salary", ""),
             "score": j.get("score", 0),
+            "origin": j.get("origin", "hh"),
             "description": (j.get("description") or "")[:400],
         } for j in out]
         pathlib.Path(args.packet).write_text(json.dumps(packet, ensure_ascii=False, indent=2))
