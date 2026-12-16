@@ -44,23 +44,39 @@ def vacancy_id(url):
     return url.rstrip("/").split("/")[-1]
 
 
-def build_blocks(found, opened, letters, log):
+SOURCE_NAMES = {"hh": "hh.ru", "zarplata": "zarplata.ru"}
+
+
+def source_label(origin):
+    return SOURCE_NAMES.get(origin, origin)
+
+
+def build_blocks(found, opened, letters, log, origins=None, candidates=()):
+    origins = origins or {}
+    letter_origin = {vacancy_id(c["url"]): c.get("origin", "hh") for c in candidates}
     sent = sum(1 for item in letters if log.get(vacancy_id(item["url"]), "").startswith("sent"))
+    sources = " + ".join(source_label(o) for o in origins) or "hh.ru"
+    counts = (", ".join(f"{source_label(o)}: {n}" for o, n in origins.items())
+              if len(origins) > 1 else "")
     summary = (
         f"*{sent} submitted* · {len(letters)} selected · {opened} opened in detail · "
-        f"{found} found in the last 2 days for the Delivery / Solution Manager, PMP, "
-        f"CRM/BI, AI/ML profile."
+        f"{found} found in the last 2 days on {sources}"
+        + (f" ({counts})" if counts else "")
+        + " for the Delivery / Solution Manager, PMP, "
+        "CRM/BI, AI/ML profile."
     )
     blocks = [
-        {"type": "header", "text": {"type": "plain_text", "text": "Igor: hh.ru applications"}},
+        {"type": "header", "text": {"type": "plain_text", "text": f"Igor: {sources} applications"}},
         {"type": "section", "text": {"type": "mrkdwn", "text": summary}},
         {"type": "divider"},
     ]
     for item in letters:
         vid = vacancy_id(item["url"])
         raw = log.get(vid, "not_processed")
+        origin = letter_origin.get(vid, "hh")
+        via = f" · via {source_label(origin)}" if origin != "hh" else ""
         blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": (
-            f"{status_icon(raw)} <https://hh.ru/vacancy/{vid}|{item['title']}> — {raw}")}})
+            f"{status_icon(raw)} <https://hh.ru/vacancy/{vid}|{item['title']}> — {raw}{via}")}})
 
     not_sent = [v for v in (log.get(vacancy_id(i["url"]), "") for i in letters)
                 if not v.startswith("sent")]
@@ -94,7 +110,8 @@ def main():
 
     opened = args.opened if args.opened is not None else meta.get("opened", len(candidates))
     found = args.found if args.found is not None else meta.get("found", len(candidates))
-    blocks = build_blocks(found, opened, letters, log)
+    blocks = build_blocks(found, opened, letters, log,
+                          origins=meta.get("origins"), candidates=candidates)
     payload = {"username": "Igor", "blocks": blocks}
 
     if args.dry_run:

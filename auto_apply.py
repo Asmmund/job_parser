@@ -57,6 +57,14 @@ DOMAIN_HINTS = [
 CACHE_TTL_DAYS = 30
 
 
+def count_origins(jobs):
+    counts = {}
+    for job in jobs:
+        origin = job.get("origin", "hh")
+        counts[origin] = counts.get(origin, 0) + 1
+    return counts
+
+
 def prune_cache(cache, now=None):
     """Drop cache entries older than CACHE_TTL_DAYS; entries without ts stay."""
     cutoff = (now or time.time()) - CACHE_TTL_DAYS * 86400
@@ -181,6 +189,7 @@ def cmd_fetch(args):
             "already_responded": skipped,
             "skipped_from_cache": cached,
             "days": args.days,
+            "origins": count_origins(jobs),
             "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         }, ensure_ascii=False, indent=2))
 

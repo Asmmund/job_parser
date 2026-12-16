@@ -1,6 +1,6 @@
 import time
 
-from auto_apply import CACHE_TTL_DAYS, fetch_area, prune_cache
+from auto_apply import CACHE_TTL_DAYS, count_origins, fetch_area, prune_cache
 
 
 def test_prune_cache_drops_old_entries():
@@ -54,3 +54,9 @@ def test_fetch_area_survives_zarplata_failure():
     jobs = fetch_area(FakeHH(), area=1, pages=1, days=2, zarplata=Broken())
 
     assert [j["origin"] for j in jobs] == ["hh"]
+
+
+def test_count_origins_per_source():
+    jobs = [{"origin": "hh"}, {"origin": "zarplata"}, {"origin": "zarplata"}, {}]
+
+    assert count_origins(jobs) == {"hh": 2, "zarplata": 2}
