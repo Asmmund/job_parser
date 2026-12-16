@@ -6,8 +6,6 @@ and because the report was hand-written. Both are covered here.
 import json
 import os
 
-import pytest
-
 from env_file import load_env
 from post_report import build_blocks, status_icon
 

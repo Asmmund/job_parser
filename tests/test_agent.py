@@ -1,5 +1,7 @@
 import pytest
+
 from src.agent import JobAgent
+
 
 def t_test_parse_resume_not_found():
     agent = JobAgent()
@@ -11,7 +13,7 @@ def test_match_vacancy():
     skills = ["Python", "API"]
     vacancy_match = {"requirements": "Looking for Python and REST API developer"}
     vacancy_nomatch = {"requirements": "Looking for Java developer"}
-    
+
     assert agent.match_vacancy(vacancy_match, skills) is True
     assert agent.match_vacancy(vacancy_nomatch, skills) is False
 
