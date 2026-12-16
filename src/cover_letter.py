@@ -5,6 +5,11 @@ from pypdf import PdfReader
 
 DEFAULT_RESUME = os.path.expanduser(
     "~/Documents/Ermolenko_Anton_Resume_EN_v2.pdf")
+if not os.path.exists(DEFAULT_RESUME):
+    # The repo copy keeps runs alive when ~/Documents is not mounted.
+    DEFAULT_RESUME = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), os.pardir,
+        "Ermolenko_Anton_Resume_EN_v2.pdf")
 
 ROLE_HINT = "Delivery Manager | Solution Manager | PMP"
 DOMAINS = "FinTech/banking, CRM (Salesforce, Elma) and BI/DWH migrations, AI/ML delivery"

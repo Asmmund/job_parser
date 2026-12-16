@@ -53,6 +53,15 @@ DOMAIN_HINTS = [
 ]
 
 
+CACHE_TTL_DAYS = 30
+
+
+def prune_cache(cache, now=None):
+    """Drop cache entries older than CACHE_TTL_DAYS; entries without ts stay."""
+    cutoff = (now or time.time()) - CACHE_TTL_DAYS * 86400
+    return {k: v for k, v in cache.items() if v.get("ts", cutoff + 1) >= cutoff}
+
+
 def prefilter(title):
     t = title.lower()
     if any(bad in t for bad in TITLE_REJECT):
@@ -97,6 +106,7 @@ def fetch_area(client, area, pages, days=2):
 def cmd_fetch(args):
     cache_path = pathlib.Path(args.cache)
     cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
+    cache = prune_cache(cache)
 
     out, skipped, cached = [], 0, 0
     with HHClient(headless=args.headless, profile_dir="./.hh_profile") as client:
@@ -117,7 +127,7 @@ def cmd_fetch(args):
                 continue
             if d.get("already_responded"):
                 skipped += 1
-                cache[vid] = {"status": "already", "title": d.get("title", "")}
+                cache[vid] = {"status": "already", "title": d.get("title", ""), "ts": int(time.time())}
                 cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2))
                 continue
             if not d.get("description"):
@@ -126,7 +136,7 @@ def cmd_fetch(args):
             d["query"] = job.get("query", "")
             out.append(d)
             cache[d["url"].rstrip("/").split("/")[-1]] = {
-                "status": "seen", "title": d.get("title", "")}
+                "status": "seen", "title": d.get("title", ""), "ts": int(time.time())}
             # Persist after every vacancy: a crash or a slow teardown must not
             # throw away details that already cost a page load.
             cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2))
@@ -189,7 +199,7 @@ def cmd_apply(args):
             log_path.write_text(json.dumps(log, ensure_ascii=False, indent=2))
             cache_path = pathlib.Path("seen_jobs.json")
             cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
-            cache[vid] = {"status": "sent" if ok else "open", "title": item.get("title", "")}
+            cache[vid] = {"status": "sent" if ok else "open", "title": item.get("title", ""), "ts": int(time.time())}
             cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2))
             print(f"[{'sent' if ok else msg}] {vid} {item.get('title', '')[:50]}", file=sys.stderr)
             time.sleep(pause)
@@ -201,8 +211,11 @@ def cmd_apply(args):
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
+    browser = argparse.ArgumentParser(add_help=False)
+    browser.add_argument("--headless", action="store_true",
+                         help="run without a visible browser (a captcha then fails the run)")
 
-    f = sub.add_parser("fetch")
+    f = sub.add_parser("fetch", parents=[browser])
     f.add_argument("--area", type=int, default=1)
     f.add_argument("--pages", type=int, default=2)
     f.add_argument("--max-details", type=int, default=60)
@@ -212,18 +225,12 @@ def main():
     f.add_argument("--packet", default="triage_packet.json")
     f.add_argument("--meta", default="run_meta.json")
     f.add_argument("--recheck", action="store_true")
-    f.add_argument("--headless", action="store_true",
-                   help="run without a visible browser (a captcha then fails the run)")
-    f.add_argument("--headed", action="store_true", default=True)
     f.set_defaults(func=cmd_fetch)
 
-    a = sub.add_parser("apply")
+    a = sub.add_parser("apply", parents=[browser])
     a.add_argument("--letters", required=True)
     a.add_argument("--only", nargs="*")
     a.add_argument("--pause", type=float, default=8.0)
-    a.add_argument("--headless", action="store_true",
-                   help="run without a visible browser (captcha will fail)")
-    a.add_argument("--headed", action="store_true", default=True)
     a.set_defaults(func=cmd_apply)
 
     args = ap.parse_args()
