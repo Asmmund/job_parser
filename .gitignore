@@ -5,8 +5,9 @@ __pycache__/
 venv/
 .venv/
 
-# hh.ru authenticated browser profile (session cookies — never commit)
+# Authenticated browser profiles (session cookies — never commit)
 .hh_profile/
+.zarplata_profile/
 
 # Local secrets and runtime artefacts
 .env
