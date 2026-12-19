@@ -1,0 +1,141 @@
+{
+  "username": "Igor",
+  "text": "Job parser run — 2026-12-19",
+  "blocks": [
+    {
+      "type": "header",
+      "text": {
+        "type": "plain_text",
+        "text": "Igor: hh.ru + zarplata.ru applications"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*0 submitted* · 0 selected · 6 opened · 279 found"
+      }
+    },
+    {
+      "type": "divider"
+    },
+    {
+      "type": "header",
+      "text": {
+        "type": "plain_text",
+        "text": "hh.ru"
+      }
+    },
+    {
+      "type": "section",
+      "fields": [
+        {
+          "type": "mrkdwn",
+          "text": "*Found*\n257"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Opened*\n6"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Selected*\n0"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Sent*\n0"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Failed/manual*\n0"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Acceptance rate*\nn/a"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "✅ — sent: 0 · ↩️ — already: 0 · ⏭️ — skipped: 0"
+      }
+    },
+    {
+      "type": "divider"
+    },
+    {
+      "type": "header",
+      "text": {
+        "type": "plain_text",
+        "text": "zarplata.ru"
+      }
+    },
+    {
+      "type": "section",
+      "fields": [
+        {
+          "type": "mrkdwn",
+          "text": "*Found*\n22"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Opened*\n0"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Selected*\n0"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Sent*\n0"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Failed/manual*\n0"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Acceptance rate*\nn/a"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "✅ — sent: 0 · ↩️ — already: 0 · ⏭️ — skipped: 0"
+      }
+    },
+    {
+      "type": "divider"
+    },
+    {
+      "type": "section",
+      "fields": [
+        {
+          "type": "mrkdwn",
+          "text": "*TOTAL found*\n279"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*TOTAL selected*\n0"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*TOTAL sent*\n0"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Non-sent outcomes: none"
+        }
+      ]
+    }
+  ]
+}

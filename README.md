@@ -50,6 +50,12 @@ PYTHONPATH=src:. ./venv/bin/python auto_apply.py apply --letters letters_batch.j
 PYTHONPATH=src:. ./venv/bin/python manual.py --url https://hh.ru/vacancy/140400298
 ```
 
+`fetch` also queries the zarplata.ru RSS feed and merges the results; every record
+carries `origin` (`hh` or `zarplata`). zarplata.ru belongs to the hh.ru group and
+shares vacancy ids with hh.ru, so a zarplata hit is stored with its canonical
+`hh.ru/vacancy/<id>` URL and is deduplicated against hh results by that id. The
+feed has one page of about 20 items and its `page` parameter is ignored.
+
 `fetch` and `apply` open a visible browser by default so the operator can clear a
 captcha; `--headless` hides it and a captcha then fails the run instead.
 
