@@ -24,3 +24,7 @@ jobs_detail.json
 candidates.json
 triage_packet.json
 run_meta.json
+
+# Runtime caches (S1/S2)
+match_results.json
+triage_cache.json

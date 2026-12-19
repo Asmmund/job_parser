@@ -11,6 +11,8 @@ import pathlib
 import sys
 import time
 
+import matching
+import triage_cache
 import zarplata_client
 from hh_client import HHClient
 
@@ -26,33 +28,6 @@ QUERIES = [
     "IT project manager",
     "product owner fintech",
 ]
-
-# Role words that must appear in the TITLE for the vacancy to be considered
-# (Russian terms included on purpose: hh.ru titles are Russian)
-ROLE_OK = [
-    "delivery", "руководител", "manager", "менеджер", "owner", "director",
-    "директор", "lead", "ведущий", "head", "program", "программ", "cto",
-]
-
-# Titles that are wrong roles for a delivery manager (Russian and English)
-TITLE_REJECT = [
-    "разработчик", "developer", "backend", "frontend", "devops", "sre",
-    "аналитик", "analyst", "тестировщик", "qa", "data scientist", "engineer",
-    "инженер", "продаж", "sales", "bdm", "business development", "маркет",
-    "marketing", "smm", "influence", "дизайнер", "designer", "бухгалтер",
-    "юрист", "hr", "рекрутер", "recruiter", "стажер", "стажёр", "junior",
-    "интерн", "intern", "trainee", "1c", "1с", "битрикс", "golang", "java",
-    "php", "ruby", "python", "mobile", "android", "ios",
-]
-
-# Domain keywords, Russian and English, matched against the vacancy text
-DOMAIN_HINTS = [
-    "crm", "bi", "dwh", "etl", "salesforce", "elma", "ai", "ml", "ии",
-    "fintech", "банк", "интеграц", "миграц", "agile", "scrum", "pmp",
-    "data", "данн", "api", "микросервис", "devops", "kubernetes", "uat",
-    "go-live", "релиз", "риск", "поставк",
-]
-
 
 CACHE_TTL_DAYS = 30
 
@@ -72,25 +47,89 @@ def prune_cache(cache, now=None):
 
 
 def prefilter(title):
-    t = title.lower()
-    if any(bad in t for bad in TITLE_REJECT):
-        return False
-    if not any(ok in t for ok in ROLE_OK):
-        return False
-    return True
+    """Compatibility wrapper: the rules live in matching.evaluate()."""
+    return matching.prefilter(title)
 
 
 def score(job):
-    blob = f"{job['title']} {job.get('requirements', '')}".lower()
-    s = sum(1 for k in DOMAIN_HINTS if k in blob)
-    if any(k in job["title"].lower() for k in ("delivery", "руководител", "solution", "owner")):
-        s += 4
-    if job.get("salary"):
-        s += 1
-    return s
+    """Compatibility wrapper: the breakdown lives in matching.evaluate()."""
+    return matching.score(job)
 
 
-def fetch_area(client, area, pages, days=2, zarplata=zarplata_client):
+def vacancy_id(url):
+    return url.rstrip("/").split("/")[-1]
+
+
+def rejected_by_reason(decisions):
+    counts = {}
+    for decision in decisions:
+        for reason in decision.get("reasons", []):
+            counts[reason] = counts.get(reason, 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def build_packet(jobs, limit=None):
+    """Rank opened vacancies and keep the top `limit` for the agent."""
+    packet = []
+    for j in matching.rank(jobs, limit):
+        match = j.get("match") or matching.evaluate(j).as_dict()
+        packet.append({
+            "id": vacancy_id(j["url"]),
+            "title": j.get("title", ""),
+            "company": j.get("company", ""),
+            "salary": j.get("salary", ""),
+            "score": j.get("score", match["score"]),
+            "breakdown": match["breakdown"],
+            "origin": j.get("origin", "hh"),
+            "description": (j.get("description") or "")[:400],
+        })
+    return packet
+
+
+def filter_triage_rejected(jobs, triage):
+    """Drop opened vacancies the agent already rejected for the same content."""
+    kept, skipped = [], 0
+    for j in jobs:
+        if triage.get(vacancy_id(j["url"]), j) == "rejected":
+            skipped += 1
+        else:
+            kept.append(j)
+    return kept, skipped
+
+
+def _record_decision(decisions, vacancy, match):
+    """Store or replace the match decision for one vacancy URL."""
+    if decisions is None:
+        return
+    entry = {
+        "id": vacancy_id(vacancy["url"]),
+        "url": vacancy["url"],
+        "title": vacancy.get("title", ""),
+        "origin": vacancy.get("origin", "hh"),
+        **match.as_dict(),
+    }
+    for i, decision in enumerate(decisions):
+        if decision.get("url") == vacancy["url"]:
+            decisions[i] = entry
+            return
+    decisions.append(entry)
+
+
+def _accept(vacancy, seen, decisions):
+    """Record the match decision and return True when the vacancy enters the run."""
+    if vacancy["url"] in seen:
+        return False
+    match = matching.evaluate(vacancy)
+    _record_decision(decisions, vacancy, match)
+    if not match.accepted:
+        return False
+    vacancy["score"] = match.score
+    vacancy["match"] = match.as_dict()
+    seen[vacancy["url"]] = vacancy
+    return True
+
+
+def fetch_area(client, area, pages, days=2, zarplata=zarplata_client, decisions=None):
     seen = {}
     extra = {"search_period": days} if days else None
     for q in QUERIES:
@@ -102,11 +141,8 @@ def fetch_area(client, area, pages, days=2, zarplata=zarplata_client):
                 continue
             for v in items:
                 v["origin"] = "hh"
-                if v["url"] in seen or not prefilter(v["title"]):
-                    continue
-                v["query"] = q
-                v["score"] = score(v)
-                seen[v["url"]] = v
+                if _accept(v, seen, decisions):
+                    v["query"] = q
             print(f"[*] {q} p{pg}: {len(items)} raw, total {len(seen)}", file=sys.stderr)
             if not items:
                 break
@@ -119,11 +155,8 @@ def fetch_area(client, area, pages, days=2, zarplata=zarplata_client):
             items = []
         for v in items:
             # zarplata items carry the hh.ru URL, so one id is one key for both sources
-            if v["url"] in seen or not prefilter(v["title"]):
-                continue
-            v["query"] = q
-            v["score"] = score(v)
-            seen[v["url"]] = v
+            if _accept(v, seen, decisions):
+                v["query"] = q
         print(f"[*] {q} zarplata: {len(items)} raw, total {len(seen)}", file=sys.stderr)
     return sorted(seen.values(), key=lambda v: -v["score"])
 
@@ -133,9 +166,11 @@ def cmd_fetch(args):
     cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
     cache = prune_cache(cache)
 
+    decisions = []
     out, skipped, cached = [], 0, 0
     with HHClient(headless=args.headless, profile_dir="./.hh_profile") as client:
-        jobs = fetch_area(client, args.area, args.pages, days=args.days)
+        jobs = fetch_area(client, args.area, args.pages, days=args.days,
+                          zarplata=zarplata_client, decisions=decisions)
         print(f"[*] {len(jobs)} title-filtered vacancies (published in last {args.days} days)",
               file=sys.stderr)
 
@@ -157,39 +192,49 @@ def cmd_fetch(args):
                 continue
             if not d.get("description"):
                 continue
-            d["score"] = job["score"]
             d["query"] = job.get("query", "")
             d["origin"] = job.get("origin", "hh")
-            out.append(d)
+            match = matching.evaluate(d)
+            _record_decision(decisions, d, match)
             cache[d["url"].rstrip("/").split("/")[-1]] = {
                 "status": "seen", "title": d.get("title", ""), "ts": int(time.time())}
             # Persist after every vacancy: a crash or a slow teardown must not
             # throw away details that already cost a page load.
             cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2))
+            if not match.accepted:
+                print(f"[{i}] reject: {d.get('title', '')[:60]} ({match.reason})", file=sys.stderr)
+                continue
+            d["score"] = match.score
+            d["match"] = match.as_dict()
+            out.append(d)
             print(f"[{i}] open: {d.get('title', '')[:60]}", file=sys.stderr)
 
         pathlib.Path(args.out).write_text(json.dumps(out, ensure_ascii=False, indent=2))
 
-        packet = [{
-            "id": j["url"].rstrip("/").split("/")[-1],
-            "title": j.get("title", ""),
-            "company": j.get("company", ""),
-            "salary": j.get("salary", ""),
-            "score": j.get("score", 0),
-            "origin": j.get("origin", "hh"),
-            "description": (j.get("description") or "")[:400],
-        } for j in out]
+        triage = triage_cache.TriageCache(args.triage_cache)
+        triage.prune()
+        packet_jobs, cached_rejected = filter_triage_rejected(out, triage)
+        packet = build_packet(packet_jobs, args.packet_limit)
         pathlib.Path(args.packet).write_text(json.dumps(packet, ensure_ascii=False, indent=2))
         cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2))
         # The reporting step needs the search-window size, which is not
         # recoverable from the 40 vacancies that were opened in detail.
+        pathlib.Path(args.matches).write_text(
+            json.dumps(decisions, ensure_ascii=False, indent=2))
         pathlib.Path(args.meta).write_text(json.dumps({
             "found": len(jobs),
+            "scanned": len(decisions),
             "opened": len(out),
             "already_responded": skipped,
             "skipped_from_cache": cached,
             "days": args.days,
             "origins": count_origins(jobs),
+            "rejected": rejected_by_reason(decisions),
+            "skipped_by_triage_cache": cached_rejected,
+            "triage_packet_size": len(packet),
+            "triage_packet_chars": sum(len(p["description"]) for p in packet),
+            "llm_requests": None,
+            "llm_tokens": None,
             "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         }, ensure_ascii=False, indent=2))
 
@@ -252,6 +297,11 @@ def main():
     f.add_argument("--cache", default="seen_jobs.json")
     f.add_argument("--packet", default="triage_packet.json")
     f.add_argument("--meta", default="run_meta.json")
+    f.add_argument("--matches", default="match_results.json")
+    f.add_argument("--packet-limit", type=int, default=25,
+                   help="keep only the top N vacancies in triage_packet.json")
+    f.add_argument("--triage-cache", default="triage_cache.json",
+                   help="agent triage decisions to skip on the next fetch")
     f.add_argument("--recheck", action="store_true")
     f.set_defaults(func=cmd_fetch)
 
