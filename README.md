@@ -91,7 +91,8 @@ git push -u origin feature/<name>
 
 - `src/hh_client.py` — Playwright client for hh.ru: login, search, vacancy details, apply.
 - `src/cover_letter.py` — candidate profile and the cover letter builder.
-- `.agents/skills/covering-letter-human/` — local skill with the anti-AI-signs checklist for cover letters (from the Russian Wikipedia essay «Признаки сгенерированности текста»).
+- `.agents/skills/covering-letter-human/` — local skill with the anti-AI-signs checklist and the 4-paragraph letter rules (from the Russian Wikipedia essay «Признаки сгенерированности текста»).
+- `CV_GUIDELINES.md` — checklist for the manual CV variants (FinTech / CRM-BI / AI-MedTech), selected outcomes, skills grouping, localization and typography.
 - `auto_apply.py` — main pipeline: `fetch` and `apply`.
 - `hh_login.py` — interactive SMS-code login.
 - `manual.py` — visible window for manual steps.
