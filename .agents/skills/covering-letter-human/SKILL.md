@@ -9,7 +9,17 @@ Signs come from [Википедия:Признаки сгенерированн�
 
 ## Non-negotiable letter constraints
 
-- Follow the job prompt: BLUF, exactly 2 paragraphs, 150–180 words, language of the vacancy, only facts from Anton's profile/resume and the vacancy.
+- Language of the vacancy, 150–180 words, plain-text paragraphs only (no Markdown, lists or emoji).
+- Structure — exactly 4 paragraphs:
+  1. Who I am and why this role / company.
+  2. 1–2 relevant cases with numbers.
+  3. Understanding of the company / industry specifics (with the domain bridge below).
+  4. A short call to action.
+- Do not retell the resume. Pick 3–4 facts most relevant to the vacancy and explain how they connect to the company's tasks.
+- Domain bridge: add 1–2 sentences showing how experience from FinTech / CRM / BI transfers to the vacancy's industry (medicine, AI, bank, etc.). Do not invent experience that is not there.
+- Jargon limit: no more than 3–4 technical abbreviations in the whole letter; expand each one at first use or replace it with plain language.
+- Anti-calque: write natural Russian (or the vacancy's language). Avoid constructions typical of a translation from English: «Сразу к делу», «Девять лет до этого», «Отчётность не останавливалась».
+- Fact check: every number, date, company and technology comes only from the resume/profile. If the data is not there, do not add it.
 - Do not write about missing experience and do not add disclaimers like "не работал с ...". Give the closest real analogous experience or omit the topic.
 - Do not invent facts, numbers, employers, dates, technologies, links, ISBN/DOI, personal stories or emotions to sound human. Human texture comes from real specifics, not fiction.
 - Editing for style must not change the facts of the profile.
@@ -76,12 +86,19 @@ Signs: every sentence has the same length; every paragraph follows the same temp
 - Fake or unverifiable links, books, publications, ISBN/DOI, employers or metrics; URLs carrying `utm_source=openai` or `utm_source=chatgpt.com`.
 - Fix: a cover letter needs no citations or links. Every claim must be traceable to Anton's resume/profile or the vacancy text. If a fact is not in the profile, omit it.
 
+## Self-tests before saving (all four must pass)
+
+1. **Read-aloud test.** Read the letter aloud. If a phrase does not sound natural spoken, rewrite it.
+2. **Adjective test.** Remove all adjectives. If the meaning did not change, they were filler — leave them out.
+3. **Calque test.** Find sentences that can be translated into English word for word without changing their structure. Rewrite them.
+4. **"Why this company" test.** Replace the company name (e.g. СберМедИИ) with any other company. If nothing changes, the letter is not tailor-made: add the company/industry specifics to paragraph 3 and the domain bridge.
+
 ## Workflow: draft, then audit, then rewrite
 
-1. **Draft from facts.** Pick 2–3 real requirements from the vacancy and one real fact from Anton's profile for each. Stay within the prompt's length and paragraph limits.
-2. **Audit sentence by sentence.** Underline every item from the checklist: vague praise, superlative, didactic opener, summary, assistant phrase, forced triad, antithesis, markdown, dash pile-up. Note the density: one innocent word is not a reason to rewrite, a cluster is.
+1. **Draft from facts.** Pick 2–3 real requirements from the vacancy and one real fact from Anton's profile for each. Build the 4 paragraphs: role reason, 1–2 cases with numbers, company/industry understanding plus domain bridge, call to action. Pick 3–4 facts total, expand no more than 3–4 abbreviations, and keep the facts inside the resume.
+2. **Audit sentence by sentence.** Underline every item from the checklist: vague praise, superlative, didactic opener, summary, assistant phrase, forced triad, antithesis, markdown, dash pile-up, calque. Note the density: one innocent word is not a reason to rewrite, a cluster is.
 3. **Rewrite, don't just delete.** Replace each flagged sentence with a concrete action and result from the profile. Cut empty introductions, conclusions and connectors. Vary sentence length naturally.
-4. **Re-check hard constraints.** Exactly 2 paragraphs; 150–180 words; vacancy language; facts unchanged; no "не работал с ..." disclaimers; no invented details; plain text only.
+4. **Re-check hard constraints.** Exactly 4 paragraphs in the required structure; 150–180 words; vacancy language; the domain bridge is backed by real experience; no more than 3–4 technical abbreviations; facts unchanged; no "не работал с ..." disclaimers; no invented details; plain text only. Run the four self-tests above.
 5. **Final leak scan.** Search the text for assistant/service phrases, markdown characters (`**`, `##`, `- ` at line start, emoji), and phrases such as «важно отметить», «играет ключевую роль», «в современном мире», "I hope this helps", "plays a pivotal role". If the letter still reads like a brochure, an essay or a chat reply, rewrite the offending sentences before saving `letters_batch.json`.
 
 ## Quick before/after examples
