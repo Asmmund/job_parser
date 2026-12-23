@@ -16,6 +16,10 @@ class HHError(RuntimeError):
     pass
 
 
+class HHCaptchaError(HHError):
+    """One-off run hit a captcha; batch HHError behavior stays unchanged."""
+
+
 class _TeardownTimeout(TimeoutError):
     """Raised from a SIGALRM handler when browser teardown overruns its budget."""
 
@@ -173,7 +177,7 @@ class HHClient:
             except Exception:
                 pass
 
-    def _guard_captcha(self):
+    def _guard_captcha(self, error_cls=HHError):
         if not self._captcha_present():
             return
         if self.captcha_wait > 0:
@@ -184,7 +188,7 @@ class HHClient:
                 if not self._captcha_present():
                     print("[captcha] cleared", flush=True)
                     return
-        raise HHError("hh.ru captcha encountered - run with a visible browser and solve it manually")
+        raise error_cls("hh.ru captcha encountered - run with a visible browser and solve it manually")
 
     def _captcha_present(self):
         try:
@@ -250,9 +254,16 @@ class HHClient:
 
     def details(self, url):
         """Open a vacancy page and return description + response state."""
+        return self._details(url, HHError)
+
+    def one_details(self, url):
+        """One-off read: same fields as details(), captcha has its own signal."""
+        return self._details(url, HHCaptchaError)
+
+    def _details(self, url, captcha_error):
         self._goto(url)
         self.page.wait_for_timeout(1500)
-        self._guard_captcha()
+        self._guard_captcha(captcha_error)
         out = {"url": url}
 
         def first_text(selector):
@@ -345,5 +356,84 @@ class HHClient:
         qa = self.page.eval_on_selector_all(
             '[data-qa]', 'els => [...new Set(els.map(e=>e.getAttribute("data-qa")))]')
         if any(q and q.startswith("vacancy-response-link-top-again") for q in qa):
+            return True, "sent"
+        return False, "unknown:" + "|".join(alerts)[:100]
+
+    def one_apply(self, vacancy_url, cover_letter):
+        """One-off response: one submit click, DOM-confirmed sent, no retry."""
+        self._goto(vacancy_url)
+        self.page.wait_for_timeout(2500)
+        self._guard_captcha(HHCaptchaError)
+
+        def qa_values():
+            return self.page.eval_on_selector_all(
+                '[data-qa]', 'els => [...new Set(els.map(e=>e.getAttribute("data-qa")))]')
+
+        def confirmed():
+            return any(q and q.startswith("vacancy-response-link-top-again")
+                       for q in qa_values())
+
+        if confirmed():
+            return False, "already_responded"
+
+        btn = self.page.locator('[data-qa="vacancy-response-link-top"]').first
+        if btn.count() == 0:
+            return False, "no_button"
+        btn.click()
+        self.page.wait_for_timeout(3500)
+        self._guard_captcha(HHCaptchaError)
+
+        add = self.page.locator('[data-qa="add-cover-letter"]')
+        if add.count() > 0:
+            add.first.click()
+            self.page.wait_for_timeout(1200)
+        self._guard_captcha(HHCaptchaError)
+
+        ta = self.page.locator('[data-qa="vacancy-response-popup-form-letter-input"]').first
+        if ta.count() == 0:
+            return False, "no_letter_field"
+        ta.fill(cover_letter)
+        self.page.wait_for_timeout(800)
+
+        submit = self.page.locator('[data-qa="vacancy-response-submit-popup"]').first
+        if submit.count() == 0:
+            return False, "no_submit"
+        self._guard_captcha(HHCaptchaError)
+        submit.click()
+        self.page.wait_for_timeout(4500)
+
+        def read_alerts():
+            try:
+                return self.page.eval_on_selector_all(
+                    '[role="alert"], [data-qa*="toast"], [data-qa*="captcha"]',
+                    'els => els.map(e=>e.innerText.trim()).filter(Boolean).slice(0,4)')
+            except Exception:
+                return []
+
+        def is_captcha(alerts):
+            blob = " ".join(alerts).lower()
+            return any(marker in blob for marker in (
+                "robot", "captcha", "invalid text", "робот", "капч"))
+
+        alerts = read_alerts()
+        if is_captcha(alerts):
+            # Same captcha wait as batch, but never click submit a second time.
+            if self.captcha_wait > 0:
+                print("[captcha] solve the captcha in the browser window...",
+                      file=sys.stderr, flush=True)
+                deadline = time.time() + self.captcha_wait
+                while time.time() < deadline:
+                    self.page.wait_for_timeout(5000)
+                    if not is_captcha(read_alerts()):
+                        print("[captcha] cleared", file=sys.stderr, flush=True)
+                        break
+            if confirmed():
+                return True, "sent"
+            alerts = read_alerts()
+            if is_captcha(alerts):
+                raise HHCaptchaError("captcha remains after submit; no re-click")
+            return False, "unknown:" + "|".join(alerts)[:100]
+
+        if confirmed():
             return True, "sent"
         return False, "unknown:" + "|".join(alerts)[:100]
