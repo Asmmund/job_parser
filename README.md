@@ -50,6 +50,47 @@ PYTHONPATH=src:. ./venv/bin/python auto_apply.py apply --letters letters_batch.j
 PYTHONPATH=src:. ./venv/bin/python manual.py --url https://hh.ru/vacancy/140400298
 ```
 
+## One-off vacancy link
+
+`auto_apply.py one` handles one hh.ru or zarplata.ru vacancy link without running
+the batch search/apply or changing the schedule. A visible browser is the default.
+
+```bash
+# 1. read the vacancy (draft_ready JSON; no journal writes)
+PYTHONPATH=src:. ./venv/bin/python auto_apply.py one --url https://hh.ru/vacancy/140400298
+
+# 2. after composing the letter by covering-letter-human, save one letter to
+#    {"letters":[{"url":"https://hh.ru/vacancy/140400298","title":"...","text":"..."}]}
+#    and show it with its confirmation token (still no send)
+PYTHONPATH=src:. ./venv/bin/python auto_apply.py one \
+  --url https://hh.ru/vacancy/140400298 --draft /tmp/one_letter.json
+
+# 3. only after explicit confirmation, send with the exact token and draft
+PYTHONPATH=src:. ./venv/bin/python auto_apply.py one \
+  --url https://hh.ru/vacancy/140400298 --draft /tmp/one_letter.json \
+  --send --confirm <draft_token>
+```
+
+Every invocation prints one JSON object with `status`, `id`, `message`; diagnostics
+and captcha prompts go to stderr. `draft_ready` returns the vacancy; `draft_shown`
+returns exact `draft_text` and `draft_token` (first 12 hex chars of SHA-256 over
+canonical URL, newline, exact text). Sending is blocked unless the draft text and token match.
+`--headless` hides the browser and fails on captcha.
+
+In DSH, follow [ONE_OFF_PROMPT.md](ONE_OFF_PROMPT.md): load `covering-letter-human`,
+write the four-paragraph letter in the vacancy language, perform its audit and
+four self-tests, and show the letter with the audit record before any send. Only
+a standalone `отправь` or `пришли` after the draft confirms it; `да`, `ок`, silence,
+emoji, a new link or an edit request do not. A changed draft needs a new token.
+
+Journal duplicates in `applied_log.json` or `seen_jobs.json` (`sent`/`already`)
+block before the browser opens; invalid journals fail closed. A send attempt writes
+`applied_log.json` first and `seen_jobs.json` second, and records `sent` only after
+hh.ru's post-submit DOM confirmation marker. Alert text alone never proves `sent`.
+`blocked:captcha` and `blocked:employer_questionnaire` require operator action and
+are never retried automatically. `letters_batch.json`, `applications.json`,
+`run_meta.json`, the Slack report and the scheduled prompt are untouched.
+
 `fetch` also queries the zarplata.ru RSS feed and merges the results; every record
 carries `origin` (`hh` or `zarplata`). zarplata.ru belongs to the hh.ru group and
 shares vacancy ids with hh.ru, so a zarplata hit is stored with its canonical
@@ -93,7 +134,8 @@ git push -u origin feature/<name>
 - `src/cover_letter.py` — candidate profile and the cover letter builder.
 - `.agents/skills/covering-letter-human/` — local skill with the anti-AI-signs checklist and the 4-paragraph letter rules (from the Russian Wikipedia essay «Признаки сгенерированности текста»).
 - `CV_GUIDELINES.md` — checklist for the manual CV variants (FinTech / CRM-BI / AI-MedTech), selected outcomes, skills grouping, localization and typography.
-- `auto_apply.py` — main pipeline: `fetch` and `apply`.
+- `auto_apply.py` — main pipeline: `fetch`, `apply`, and one-off `one`.
+- `ONE_OFF_PROMPT.md` — DSH instructions for a single vacancy link and confirmation gate.
 - `hh_login.py` — interactive SMS-code login.
 - `manual.py` — visible window for manual steps.
 - `post_report.py` — Slack report.
