@@ -73,7 +73,7 @@ Signs: the text tells the reader what is important, sums up what was already sai
 Signs: every sentence has the same length; every paragraph follows the same template; every claim is immediately expanded into three points; no short sentence, no natural asymmetry. The text feels smooth but impersonal.
 
 - Fix: mix short factual sentences with longer ones. Start directly with the role and the strongest matching fact instead of «Я пишу, чтобы выразить интерес к вакансии…» / "I am writing to express my interest in...". Use specifics from the real profile as the human detail; do not invent emotions, anecdotes or doubts.
-- Do not over-polish into an essay. A letter may say plainly: «Вёл проект», «Отвечал за бюджет и риски», «Команда — до 30 человек».
+- Do not over-polish into an essay. A letter may say plainly: «Вёл проект», «Отвечал за бюджет и риски», «Распределённые команды — до 30 человек».
 
 ### 7. Formatting signs
 
@@ -97,6 +97,8 @@ Signs: every letter follows the same arc — years and certification → two pro
 - **No repeated filler nouns.** If «опыт» appears in two paragraphs, replace one with the actual outcome or delete it. Do not rotate fancy synonyms for the same thing.
 - **Vary rhythm.** Mix a short factual sentence with longer ones; avoid every paragraph opening the same way and avoid triads. Keep the 4-paragraph order, not a 4-sentence mold.
 - **Concrete closing.** Name a next step and a convenient format («Готов к звонку или встрече в удобное время»), not a stock offer plus abrupt «Готов встретиться.» Do not promise results «в первые месяцы» or invented KPIs; ask about the role's tasks and state the real experience you would bring.
+- **Keep the strongest confirmed result.** Do not trade evidence for smoothness: if the resume confirms a concrete differentiator relevant to the vacancy (for example, «без остановки отчётности»), keep it. Drop unconfirmed or irrelevant details, not the specific result.
+- **Keep numbers qualified.** Keep the scale exactly as the profile states it: distributed teams up to 30 overall, EPAM workstreams and teams of 5–20, 12 people on the MDM program. Do not replace «до 30» with «до 20» (or the reverse) without its context; a qualified figure beats a conflicting bare number.
 - **Skeleton test.** Cover the company name. If the same four-paragraph skeleton still fits any other vacancy, the letter is not tailored yet.
 
 ## Self-tests before saving (all four must pass)
