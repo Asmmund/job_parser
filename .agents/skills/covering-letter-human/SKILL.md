@@ -15,7 +15,8 @@ Signs come from [Википедия:Признаки сгенерированн�
   2. 1–2 relevant cases with numbers.
   3. Understanding of the company / industry specifics (with the domain bridge below).
   4. A short call to action.
-- Do not retell the resume. Pick 3–4 facts most relevant to the vacancy and explain how they connect to the company's tasks.
+- This order is required content, not a fill-in template: vary paragraph openings and sentence length, and make the closing a concrete next step, not a stock phrase.
+- Do not retell the resume. Pick 3–4 facts most relevant to the vacancy and explain how they connect to the company's tasks. Reframe them around the vacancy's problem; do not paste resume bullets verbatim.
 - Domain bridge: add 1–2 sentences showing how experience from FinTech / CRM / BI transfers to the vacancy's industry (medicine, AI, bank, etc.). Do not invent experience that is not there.
 - Jargon limit: no more than 3–4 technical abbreviations in the whole letter; expand each one at first use or replace it with plain language.
 - Anti-calque: write natural Russian (or the vacancy's language). Avoid constructions typical of a translation from English: «Сразу к делу», «Девять лет до этого», «Отчётность не останавливалась».
@@ -32,7 +33,7 @@ Signs: sentences that could describe any manager; no numbers, names, tools or re
 
 - RU: «многие эксперты считают», «данные показывают», «отраслевые отчёты», «по словам специалистов», «широкий спектр», «комплексный подход», «ключевой сотрудник», «богатый опыт», «успешно реализовал», «эффективно управлял», «значительно улучшил», «вывел на новый уровень», «внёс большой вклад», «обладает глубокой экспертизой».
 - EN: "many experts believe", "industry reports show", "widely recognized", "broad range of skills", "comprehensive approach", "extensive experience", "proven track record", "successfully delivered", "significantly improved", "made a great contribution", "deep expertise".
-- Fix: replace praise with a real fact from the profile: what was done, role, domain, scale, tool, result. Example: not «богатый опыт миграций», but «вёл миграцию CRM с Salesforce на Elma и перенос BI на локальный DWH для J&J Vision Russia без остановки отчётности».
+- Fix: replace praise with a real fact from the profile: what was done, role, domain, scale, tool, result. Example: not «богатый опыт миграций», but «вёл миграцию CRM с Salesforce на Elma и перенёс BI в локальное хранилище для J&J Vision Russia; данные сверили до переключения, аналитики сохранили доступ к отчётам».
 
 ### 2. Overclaiming importance and promotional tone
 
@@ -86,6 +87,18 @@ Signs: every sentence has the same length; every paragraph follows the same temp
 - Fake or unverifiable links, books, publications, ISBN/DOI, employers or metrics; URLs carrying `utm_source=openai` or `utm_source=chatgpt.com`.
 - Fix: a cover letter needs no citations or links. Every claim must be traceable to Anton's resume/profile or the vacancy text. If a fact is not in the profile, omit it.
 
+### 9. Template skeleton and resume reuse
+
+Signs: every letter follows the same arc — years and certification → two proof projects with exact resume metrics → abstract mirror of the vacancy → stock closing. Facts from different employers merge into one sentence («В обоих проектах…»), a filler noun («опыт») repeats, and the bridge could be pasted into any vacancy.
+
+- **Reframe, don't copy.** Keep numbers and facts exact, but build each case around the vacancy's problem. Exact reuse of resume metrics is fine only when the sentence explains what the result means for this role.
+- **Keep attribution.** A detail belongs only to the employer and project where it happened. Never write «в обоих проектах», «во всех проектах» or one shared subject unless both cases really had that detail.
+- **Concrete bridge.** Take one operational detail from the vacancy text (SLA, reconciliation, roles and access, integration, release without downtime, etc.) and tie it to an actual profile fact. If the vacancy does not mention it, use only general domain reasoning and do not claim the company works that way.
+- **No repeated filler nouns.** If «опыт» appears in two paragraphs, replace one with the actual outcome or delete it. Do not rotate fancy synonyms for the same thing.
+- **Vary rhythm.** Mix a short factual sentence with longer ones; avoid every paragraph opening the same way and avoid triads. Keep the 4-paragraph order, not a 4-sentence mold.
+- **Concrete closing.** Name a next step and a convenient format («Готов к звонку или встрече в удобное время»), not a stock offer plus abrupt «Готов встретиться.» Do not promise results «в первые месяцы» or invented KPIs; ask about the role's tasks and state the real experience you would bring.
+- **Skeleton test.** Cover the company name. If the same four-paragraph skeleton still fits any other vacancy, the letter is not tailored yet.
+
 ## Self-tests before saving (all four must pass)
 
 1. **Read-aloud test.** Read the letter aloud. If a phrase does not sound natural spoken, rewrite it.
@@ -96,7 +109,7 @@ Signs: every sentence has the same length; every paragraph follows the same temp
 ## Workflow: draft, then audit, then rewrite
 
 1. **Draft from facts.** Pick 2–3 real requirements from the vacancy and one real fact from Anton's profile for each. Build the 4 paragraphs: role reason, 1–2 cases with numbers, company/industry understanding plus domain bridge, call to action. Pick 3–4 facts total, expand no more than 3–4 abbreviations, and keep the facts inside the resume.
-2. **Audit sentence by sentence.** Underline every item from the checklist: vague praise, superlative, didactic opener, summary, assistant phrase, forced triad, antithesis, markdown, dash pile-up, calque. Note the density: one innocent word is not a reason to rewrite, a cluster is.
+2. **Audit sentence by sentence.** Underline every item from the checklist: vague praise, superlative, didactic opener, summary, assistant phrase, forced triad, antithesis, markdown, dash pile-up, calque, merged employers, repeated filler nouns, stock closing. Note the density: one innocent word is not a reason to rewrite, a cluster is.
 3. **Rewrite, don't just delete.** Replace each flagged sentence with a concrete action and result from the profile. Cut empty introductions, conclusions and connectors. Vary sentence length naturally.
 4. **Re-check hard constraints.** Exactly 4 paragraphs in the required structure; 150–180 words; vacancy language; the domain bridge is backed by real experience; no more than 3–4 technical abbreviations; facts unchanged; no "не работал с ..." disclaimers; no invented details; plain text only. Run the four self-tests above.
 5. **Final leak scan.** Search the text for assistant/service phrases, markdown characters (`**`, `##`, `- ` at line start, emoji), and phrases such as «важно отметить», «играет ключевую роль», «в современном мире», "I hope this helps", "plays a pivotal role". If the letter still reads like a brochure, an essay or a chat reply, rewrite the offending sentences before saving `letters_batch.json`.
@@ -105,7 +118,7 @@ Signs: every sentence has the same length; every paragraph follows the same temp
 
 | Generated-sounding | Human, fact-based |
 |---|---|
-| «В современном мире важно отметить, что я играю ключевую роль в цифровой трансформации бизнеса, обеспечивая комплексный подход и синергию команд.» | «Вёл миграцию CRM с Salesforce на Elma и перенос BI на локальный DWH для J&J Vision Russia — отчётность не останавливалась.» |
+| «В современном мире важно отметить, что я играю ключевую роль в цифровой трансформации бизнеса, обеспечивая комплексный подход и синергию команд.» | «Вёл миграцию CRM с Salesforce на Elma и перенёс BI в локальное хранилище для J&J Vision Russia; данные сверили до переключения, аналитики сохранили доступ к отчётам.» |
 | «Обладаю богатым опытом управления распределёнными командами и глубокой экспертизой в области доставки.» | «Управлял распределёнными командами до 30 человек на T&M и fixed-price проектах, отвечал за P&L.» |
 | "I am thrilled to apply for this unique opportunity. As a results-driven and detail-oriented professional, I play a key role in driving transformation." | "I led a Salesforce-to-Elma CRM migration for J&J Vision Russia and moved BI reporting to a local DWH without downtime." |
 
