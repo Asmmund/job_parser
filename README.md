@@ -79,7 +79,9 @@ canonical URL, newline, exact text). Sending is blocked unless the draft text an
 
 In DSH, follow [ONE_OFF_PROMPT.md](ONE_OFF_PROMPT.md): load `covering-letter-human`,
 write the four-paragraph letter in the vacancy language, perform its audit and
-four self-tests, and show the letter with the audit record before any send. Only
+four self-tests, then run the section 11 confidence gate (regenerate above 70%
+for at most three attempts total and keep the lowest-scoring valid candidate),
+and show the letter with the audit and attempt records before any send. Only
 a standalone `отправь` or `пришли` after the draft confirms it; `да`, `ок`, silence,
 emoji, a new link or an edit request do not. A changed draft needs a new token.
 

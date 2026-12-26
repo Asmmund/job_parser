@@ -1,11 +1,11 @@
 ---
 name: covering-letter-human
-description: Review and rewrite covering letters so the text carries no signs of AI-generated writing from the Russian Wikipedia essay "Признаки сгенерированности текста". Use before saving or sending every cover letter for hh.ru/zarplata.ru vacancies and when editing letters_batch.json.
+description: Review, score and rewrite covering letters so the text carries no signs of AI-generated writing from the Russian Wikipedia essay "Признаки сгенерированности текста". Use before saving or sending every cover letter for hh.ru/zarplata.ru vacancies and when editing letters_batch.json.
 ---
 
 # Covering letter without AI-generated signs
 
-Signs come from [Википедия:Признаки сгенерированности текста](https://ru.wikipedia.org/wiki/Википедия:Признаки_сгенерированности_текста) (ВП:ПРГЕН). It is an empirical checklist kept by Wikipedia editors, not a scientific detector. Do not use AI detectors or rewrite a good letter because of one long dash or one common word: judge density, repetition and combinations of signs.
+Signs come from [Википедия:Признаки сгенерированности текста](https://ru.wikipedia.org/wiki/Википедия:Признаки_сгенерированности_текста) (ВП:ПРГЕН). It is an empirical checklist kept by Wikipedia editors, not a scientific detector. Section 11 turns it into a confidence self-check; the score is a checklist-based judgment, not a measured probability. Never rewrite a good letter because of one long dash or one common word: judge density, repetition and combinations of signs.
 
 ## Non-negotiable letter constraints
 
@@ -121,6 +121,19 @@ A live review flagged these patterns as likely AI-made even when the four-paragr
 - **Generic closing.** «Готов обсудить задачи направления… Удобно созвониться в ближайшие дни» closes nothing. Ask about a concrete first priority from the role: «Готов обсудить на встрече, какие проекты и релизы нужно взять в работу в первую очередь. Удобно созвониться в ближайшие дни; Telegram: @asmmund.» Keep the real contact.
 - **Paragraph-level skeleton test.** Replace the company name. If paragraphs 1, 3 and 4 still fit unchanged, rewrite them with specifics from this vacancy. The required four-paragraph order does not license a fill-in-the-blanks frame.
 
+## 11. AI-generation confidence gate and retry loop
+
+After a draft passes the hard constraints, the four self-tests and section 10, run a separate AI-signature check before saving or sending. This is a structured self-review against the signs in this skill, not a calibrated detector or a scientific probability. Do not treat the percentage as proof.
+
+1. **Check the text, not the intent.** Read the candidate fresh, as if it came from an unknown author. Give a single integer confidence from 0 to 100 that the text reads as AI-generated (not a range), a verdict, and concrete suggested improvements tied to flagged phrases. Base the score on density, repetition and combinations of signs from this skill, including section 10. Example record: `attempt=1 confidence=82 verdict=regenerate suggestions="..."`.
+2. **Decide.**
+   - `confidence <= 70` (70% or lower): the candidate passes; stop checking.
+   - `confidence > 70` (strictly above 70%) and fewer than 3 valid attempts: regenerate the letter using all suggested improvements while keeping confirmed profile facts and every hard constraint; do not just patch one word. Run the full audit, four self-tests, section 10 and a fresh AI-signature check on the rewritten text. Do not reuse the previous score.
+3. **Stop at three attempts total.** The initial draft is attempt 1; at most two regenerations are allowed. Never start a fourth attempt, even if every score stays above 70%.
+4. **Pick the lowest confidence.** Among all valid scored attempts, save or send the one with the lowest confidence, including when every attempt exceeded 70%. A draft that lost facts or broke a hard constraint is not eligible, even if its score is lower. On a tie, keep the earlier attempt. Report every attempt record and the selected attempt with the letter.
+
+Examples: `attempt=1 confidence=82; attempt=2 confidence=64; selected=2 confidence=64`; `attempt=1 confidence=82; attempt=2 confidence=90; attempt=3 confidence=75; selected=3 confidence=75`.
+
 ## Self-tests before saving (all four must pass)
 
 1. **Read-aloud test.** Read the letter aloud. If a phrase does not sound natural spoken, rewrite it.
@@ -133,8 +146,9 @@ A live review flagged these patterns as likely AI-made even when the four-paragr
 1. **Draft from facts.** Pick 2–3 real requirements from the vacancy and one real fact from Anton's profile for each. Build the 4 paragraphs: role reason, 1–2 cases with numbers, company/industry understanding plus domain bridge, call to action. Pick 3–4 facts total, expand no more than 3–4 abbreviations, and keep the facts inside the resume.
 2. **Audit sentence by sentence.** Underline every item from the checklist: vague praise, superlative, didactic opener, summary, assistant phrase, forced triad, antithesis, markdown, dash pile-up, calque, merged employers, repeated filler nouns, company-first opening, repeated employer anchor, raw fractions, checklist tail, pasted bridge, stock closing. Note the density: one innocent word is not a reason to rewrite, a cluster is.
 3. **Rewrite, don't just delete.** Replace each flagged sentence with a concrete action and result from the profile. Cut empty introductions, conclusions and connectors. Vary sentence length naturally.
-4. **Re-check hard constraints.** Exactly 4 paragraphs in the required structure; 150–180 words; vacancy language; paragraph 1 starts with you or the role; each employer named once; the domain bridge is backed by real experience and names a concrete operational detail; no raw resume fractions or tool tails; no more than 3–4 technical abbreviations; facts unchanged; no "не работал с ..." disclaimers; no invented details; plain text only. Run the four self-tests above and every check in section 10.
-5. **Final leak scan.** Search the text for assistant/service phrases, markdown characters (`**`, `##`, `- ` at line start, emoji), and phrases such as «важно отметить», «играет ключевую роль», «в современном мире», "I hope this helps", "plays a pivotal role". If the letter still reads like a brochure, an essay or a chat reply, rewrite the offending sentences before saving `letters_batch.json`.
+4. **Re-check hard constraints and scan for leaks.** Exactly 4 paragraphs in the required structure; 150–180 words; vacancy language; paragraph 1 starts with you or the role; each employer named once; the domain bridge is backed by real experience and names a concrete operational detail; no raw resume fractions or tool tails; no more than 3–4 technical abbreviations; facts unchanged; no "не работал с ..." disclaimers; no invented details; plain text only. Run the four self-tests above and every check in section 10. Search for assistant/service phrases, markdown characters (`**`, `##`, `- ` at line start, emoji), and phrases such as «важно отметить», «играет ключевую роль», «в современном мире», "I hope this helps", "plays a pivotal role". If the letter still reads like a brochure, an essay or a chat reply, rewrite the offending sentences and re-run the checks; only then is the candidate valid for scoring.
+5. **Run the AI-generation confidence gate.** Apply section 11: score each valid candidate, regenerate while confidence is above 70% and fewer than 3 attempts exist, then pick the lowest-scoring valid candidate. Keep the attempt record.
+6. **Save the selected attempt.** Save the lowest-scoring valid candidate to `letters_batch.json` without changing its text after scoring, and show its attempt record with the letter.
 
 ## Quick before/after examples
 
