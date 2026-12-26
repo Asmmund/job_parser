@@ -16,6 +16,10 @@ Signs come from [Википедия:Признаки сгенерированн�
   3. Understanding of the company / industry specifics (with the domain bridge below).
   4. A short call to action.
 - This order is required content, not a fill-in template: vary paragraph openings and sentence length, and make the closing a concrete next step, not a stock phrase.
+- Paragraph 1 opens with you or the role, never with a company/industry description followed by a mid-paragraph self-introduction. Company specifics belong to paragraph 3.
+- Name each employer once. Two proof points from the same employer go into one block in paragraph 2 under a single attribution; never restart «В EPAM»/«Там же» in another paragraph or state the same result twice.
+- Turn resume shorthand into natural speech with exact math: no raw «6/7» in the letter. Convert it as «сократилась почти в 7 раз» or «примерно на 86%» (6/7 = 85.7%).
+- Tools and methodologies (Jira, Scrum, Kanban) are not a checklist. Mention one only when the vacancy asks for it and inside the sentence about the work it supported; never append them as a tail clause.
 - Do not retell the resume. Pick 3–4 facts most relevant to the vacancy and explain how they connect to the company's tasks. Reframe them around the vacancy's problem; do not paste resume bullets verbatim.
 - Domain bridge: add 1–2 sentences showing how experience from FinTech / CRM / BI transfers to the vacancy's industry (medicine, AI, bank, etc.). Do not invent experience that is not there.
 - Jargon limit: no more than 3–4 technical abbreviations in the whole letter; expand each one at first use or replace it with plain language.
@@ -104,6 +108,19 @@ Signs: every letter follows the same arc — years and certification → two pro
 - **Keep numbers qualified.** Keep the scale exactly as the profile states it: distributed teams up to 30 overall, EPAM workstreams and teams of 5–20, 12 people on the MDM program. Do not replace «до 30» with «до 20» (or the reverse) without its context; a qualified figure beats a conflicting bare number.
 - **Skeleton test.** Cover the company name. If the same four-paragraph skeleton still fits any other vacancy, the letter is not tailored yet.
 
+### 10. Review findings: template feel and resume-to-prose translation
+
+A live review flagged these patterns as likely AI-made even when the four-paragraph structure was correct. Check every one after the first draft:
+
+- **Company-first opening.** «В „Ригла-Здравсити“ IT-команда ведёт проекты… Я Антон Ермоленко…» reads as a company mirror with a self-intro pushed into the middle of the paragraph. Open with yourself or the role: «Меня зовут Антон Ермоленко, восемь лет управляю IT-проектами, сертифицирован PMP. Мне интересна роль руководителя проектов в „Ригла-Здравсити“: …». The industry specifics move to paragraph 3.
+- **Repeated employer anchor.** Three «В EPAM» (including «Там же») across paragraphs 1–2, or the same EPAM contracts and MDM programme retold in both, reads generated. Paragraph 1 names only your role/seniority; the single EPAM block in paragraph 2 carries its facts under one attribution. State each result once.
+- **Raw resume arithmetic.** «Ручная обработка сократилась на 6/7» is copied resume shorthand. Write «сократилась почти в 7 раз» or «примерно на 86%»; the direction and size must match the resume. No slash fractions in letter prose.
+- **Clumsy abbreviation decode.** Do not expand MDM into «программа управления справочными данными с искусственным интеллектом». Use the normal professional term («MDM-программа с ИИ и промпт-инжинирингом») or say plainly what the programme managed, then explain why master data matters in the vacancy's business: in pharmacy and retail it underlies номенклатура and товарный учёт. The domain link is reasoning; the programme stays attributed to EPAM, not to the vacancy's industry.
+- **Checklist tail.** «…работал в Jira, вёл проекты по Scrum и Kanban» tacked onto the end of a paragraph is keyword stuffing. Mention a tool or methodology only if the vacancy names it and the clause describes the work it supported; otherwise delete it.
+- **Pasted-on bridge.** «Этот опыт из финансов, торговли и медицины переносится на проекты…» and «наладить статусы по срокам и рискам» fit any vacancy. Name the operational detail from this vacancy or its industry (for pharmacy retail: uninterrupted cash registers, logistics, inventory) and one real profile control that answers it (release coordination, risk review, data reconciliation before switchover). If the vacancy does not state a practice, use industry reasoning, not «у вас так принято».
+- **Generic closing.** «Готов обсудить задачи направления… Удобно созвониться в ближайшие дни» closes nothing. Ask about a concrete first priority from the role: «Готов обсудить на встрече, какие проекты и релизы нужно взять в работу в первую очередь. Удобно созвониться в ближайшие дни; Telegram: @asmmund.» Keep the real contact.
+- **Paragraph-level skeleton test.** Replace the company name. If paragraphs 1, 3 and 4 still fit unchanged, rewrite them with specifics from this vacancy. The required four-paragraph order does not license a fill-in-the-blanks frame.
+
 ## Self-tests before saving (all four must pass)
 
 1. **Read-aloud test.** Read the letter aloud. If a phrase does not sound natural spoken, rewrite it.
@@ -114,9 +131,9 @@ Signs: every letter follows the same arc — years and certification → two pro
 ## Workflow: draft, then audit, then rewrite
 
 1. **Draft from facts.** Pick 2–3 real requirements from the vacancy and one real fact from Anton's profile for each. Build the 4 paragraphs: role reason, 1–2 cases with numbers, company/industry understanding plus domain bridge, call to action. Pick 3–4 facts total, expand no more than 3–4 abbreviations, and keep the facts inside the resume.
-2. **Audit sentence by sentence.** Underline every item from the checklist: vague praise, superlative, didactic opener, summary, assistant phrase, forced triad, antithesis, markdown, dash pile-up, calque, merged employers, repeated filler nouns, stock closing. Note the density: one innocent word is not a reason to rewrite, a cluster is.
+2. **Audit sentence by sentence.** Underline every item from the checklist: vague praise, superlative, didactic opener, summary, assistant phrase, forced triad, antithesis, markdown, dash pile-up, calque, merged employers, repeated filler nouns, company-first opening, repeated employer anchor, raw fractions, checklist tail, pasted bridge, stock closing. Note the density: one innocent word is not a reason to rewrite, a cluster is.
 3. **Rewrite, don't just delete.** Replace each flagged sentence with a concrete action and result from the profile. Cut empty introductions, conclusions and connectors. Vary sentence length naturally.
-4. **Re-check hard constraints.** Exactly 4 paragraphs in the required structure; 150–180 words; vacancy language; the domain bridge is backed by real experience; no more than 3–4 technical abbreviations; facts unchanged; no "не работал с ..." disclaimers; no invented details; plain text only. Run the four self-tests above.
+4. **Re-check hard constraints.** Exactly 4 paragraphs in the required structure; 150–180 words; vacancy language; paragraph 1 starts with you or the role; each employer named once; the domain bridge is backed by real experience and names a concrete operational detail; no raw resume fractions or tool tails; no more than 3–4 technical abbreviations; facts unchanged; no "не работал с ..." disclaimers; no invented details; plain text only. Run the four self-tests above and every check in section 10.
 5. **Final leak scan.** Search the text for assistant/service phrases, markdown characters (`**`, `##`, `- ` at line start, emoji), and phrases such as «важно отметить», «играет ключевую роль», «в современном мире», "I hope this helps", "plays a pivotal role". If the letter still reads like a brochure, an essay or a chat reply, rewrite the offending sentences before saving `letters_batch.json`.
 
 ## Quick before/after examples
