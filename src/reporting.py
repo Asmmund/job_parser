@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 import requests
 
 from env_file import load_env
+from vacancies import vacancy_id
 
 # Chapter order follows this mapping; a new integration is one entry here.
 SOURCE_NAMES = {"hh": "hh.ru", "zarplata": "zarplata.ru"}
@@ -52,10 +53,6 @@ def status_icon(status):
     if status.startswith(("skipped", "blocked")):
         return "⏭️"
     return "⚠️"
-
-
-def vacancy_id(url):
-    return url.rstrip("/").split("/")[-1]
 
 
 def source_label(origin):

@@ -182,3 +182,50 @@ def test_cmd_fetch_re_evaluates_with_description_and_updates_decision(tmp_path, 
     assert "non_it_domain" in by_url["https://hh.ru/vacancy/20"]["reasons"]
     assert by_url["https://hh.ru/vacancy/21"]["accepted"] is True
     assert meta["rejected"].get("non_it_domain", 0) >= 1
+
+
+def test_cmd_apply_skips_sent_vacancy_and_journals_normalized_result(
+        tmp_path, monkeypatch, capsys):
+    import json
+
+    import auto_apply
+
+    monkeypatch.chdir(tmp_path)
+    letters = tmp_path / "letters.json"
+    letters.write_text(json.dumps({"letters": [
+        {"url": "https://hh.ru/vacancy/1", "title": "Already sent", "text": "first"},
+        {"url": "https://hh.ru/vacancy/2", "title": "Questionnaire", "text": "second"},
+    ]}), encoding="utf-8")
+    (tmp_path / "applied_log.json").write_text(
+        json.dumps({"1": "sent"}), encoding="utf-8")
+
+    class FakeClient:
+        apply_calls = []
+
+        def __init__(self, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def apply(self, url, text):
+            self.apply_calls.append((url, text))
+            return False, "no_letter_field"
+
+    monkeypatch.setattr(auto_apply, "HHClient", FakeClient)
+    args = type("Args", (), {
+        "letters": str(letters), "only": None, "pause": 0, "headless": True,
+    })()
+
+    assert auto_apply.cmd_apply(args) == 0
+    assert FakeClient.apply_calls == [("https://hh.ru/vacancy/2", "second")]
+    applied = json.loads((tmp_path / "applied_log.json").read_text(encoding="utf-8"))
+    seen = json.loads((tmp_path / "seen_jobs.json").read_text(encoding="utf-8"))
+    assert applied == {"1": "sent", "2": "blocked:employer_questionnaire"}
+    assert seen["2"]["status"] == "open"
+    assert seen["2"]["title"] == "Questionnaire"
+    assert "1" not in seen
+    assert "already sent" in capsys.readouterr().err

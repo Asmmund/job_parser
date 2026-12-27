@@ -14,15 +14,22 @@ import os
 import pathlib
 import time
 
-import cover_letter
-
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PROMPT_FILE = ROOT / "SCHEDULED_TASK.md"
 TTL_DAYS = 14
+ROLE_HINT = "Delivery Manager | Solution Manager | PMP"
+DOMAINS = "FinTech/banking, CRM (Salesforce, Elma) and BI/DWH migrations, AI/ML delivery"
+STRENGTHS = [
+    "14 years in IT delivery, including 9 years as a developer (Ruby on Rails, full-stack)",
+    "distributed teams up to 30 people, T&M and fixed-price engagements, P&L ownership",
+    "Salesforce-to-Elma CRM migration and BI move to a local DWH with no reporting downtime",
+    "MDM programme with AI/prompt engineering that cut manual data processing",
+    "AI/Data Governance frameworks and security requirements that pass client audits",
+]
 
 
 def profile_hash():
-    blob = "|".join([cover_letter.ROLE_HINT, cover_letter.DOMAINS, *cover_letter.STRENGTHS])
+    blob = "|".join([ROLE_HINT, DOMAINS, *STRENGTHS])
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
 
