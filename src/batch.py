@@ -258,7 +258,8 @@ def cmd_apply(args, client_cls=HHClient):
             # Record the outcome before moving on: the browser teardown at the
             # end of the run can stall, and this log is what prevents duplicates.
             status = "sent" if ok else msg
-            persist_batch_attempt(vid, item.get("title", ""), status, log)
+            persist_batch_attempt(vid, item.get("title", ""), status, log,
+                                  seen_status="sent" if ok else "open")
             print(f"[{status}] {vid} {item.get('title', '')[:50]}", file=sys.stderr)
             time.sleep(pause)
 

@@ -286,3 +286,86 @@ def test_cmd_apply_retries_non_sent_and_persists_before_teardown(
     assert seen["2"]["status"] == "sent"
     assert seen["2"]["title"] == "Retry"
     assert capsys.readouterr().err == "[skip] 1 already sent\n[sent] 2 Retry\n"
+
+
+def test_cmd_apply_false_sent_keeps_applied_and_opens_seen(
+        tmp_path, monkeypatch, capsys):
+    import json
+
+    import auto_apply
+
+    monkeypatch.chdir(tmp_path)
+    letters = tmp_path / "letters.json"
+    letters.write_text(json.dumps({"letters": [
+        {"url": "https://hh.ru/vacancy/1", "title": "T1", "text": "L1"},
+    ]}), encoding="utf-8")
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def apply(self, url, text):
+            return False, "sent"
+
+    monkeypatch.setattr(auto_apply, "HHClient", FakeClient)
+    args = type("Args", (), {
+        "letters": str(letters), "only": None, "pause": 0, "headless": True,
+    })()
+
+    assert auto_apply.cmd_apply(args) == 0
+    applied = json.loads((tmp_path / "applied_log.json").read_text(encoding="utf-8"))
+    seen = json.loads((tmp_path / "seen_jobs.json").read_text(encoding="utf-8"))
+    assert applied == {"1": "sent"}
+    assert seen["1"]["status"] == "open"
+    assert seen["1"]["title"] == "T1"
+    assert capsys.readouterr().err == "[sent] 1 T1\n"
+
+
+def test_cmd_apply_writes_applied_log_before_seen_jobs(tmp_path, monkeypatch):
+    import json
+    import pathlib
+
+    import auto_apply
+    import journals
+
+    monkeypatch.chdir(tmp_path)
+    letters = tmp_path / "letters.json"
+    letters.write_text(json.dumps({"letters": [
+        {"url": "https://hh.ru/vacancy/1", "title": "T1", "text": "L1"},
+    ]}), encoding="utf-8")
+    writes = []
+    original = journals.write_json
+
+    def recording_write(path, data):
+        writes.append((pathlib.Path(path).name, data))
+        original(path, data)
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def apply(self, url, text):
+            return True, "sent"
+
+    monkeypatch.setattr(auto_apply, "HHClient", FakeClient)
+    monkeypatch.setattr(journals, "write_json", recording_write)
+    args = type("Args", (), {
+        "letters": str(letters), "only": None, "pause": 0, "headless": True,
+    })()
+
+    assert auto_apply.cmd_apply(args) == 0
+    assert [name for name, _ in writes] == ["applied_log.json", "seen_jobs.json"]
+    assert writes[0][1]["1"] == "sent"
+    assert writes[1][1]["1"]["status"] == "sent"
