@@ -11,9 +11,9 @@ Keeps the authenticated browser profile in ./.zarplata_profile for later runs.
 import argparse
 import pathlib
 import re
-import time
 
 from hh_client import HHClient
+from login_flow import fill_otp, wait_for_code
 
 LOGIN_URL = "https://zarplata.ru/account/login?role=applicant&backurl=%2F&hhtmFrom=main"
 
@@ -69,32 +69,14 @@ def main():
         print("SMS_SENT -> waiting for code in", args.code_file, flush=True)
 
         # Step 3: the operator writes the SMS code into the file.
-        deadline = time.time() + args.wait_seconds
-        code = None
-        while time.time() < deadline:
-            if code_path.exists():
-                candidate = code_path.read_text().strip()
-                if candidate.isdigit() and len(candidate) >= 4:
-                    code = candidate
-                    break
-            time.sleep(2)
+        code = wait_for_code(code_path, args.wait_seconds, remove=True)
         if not code:
             status_path.write_text("failed:no_code")
             print("FAILED no code provided", flush=True)
             return
-        code_path.unlink(missing_ok=True)
 
         # Step 4: fill the code into the OTP inputs.
-        boxes = p.locator(
-            'input[inputmode="numeric"]:visible, input[autocomplete="one-time-code"]:visible')
-        if boxes.count() >= len(code):
-            for i, digit in enumerate(code):
-                boxes.nth(i).fill(digit)
-                p.wait_for_timeout(120)
-        else:
-            single = p.locator('input[type="text"]:visible').first
-            single.fill(code)
-        p.wait_for_timeout(6000)
+        fill_otp(p, code)
 
         if "/account/login" in p.url:
             body = p.inner_text("body")[:400].replace("\n", " | ")

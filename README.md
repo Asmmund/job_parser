@@ -10,7 +10,7 @@ writes cover letters, submits applications, and reports to Slack as "Igor".
 # LibreSSL 2.8.3 and cannot complete a TLS handshake with hooks.slack.com
 # (SSLEOFError), so the Slack report could never be posted.
 /opt/homebrew/bin/python3.12 -m venv venv
-./venv/bin/pip install playwright requests pypdf pytest
+./venv/bin/pip install playwright requests pytest
 ```
 
 Secrets live in a git-ignored `.env` beside this README rather than in the shell
@@ -132,12 +132,17 @@ git push -u origin feature/<name>
 
 ## Layout
 
-- `src/hh_client.py` — Playwright client for hh.ru: login, search, vacancy details, apply.
-- `src/cover_letter.py` — candidate profile and the cover letter builder.
+- `src/hh_client.py` — Playwright client for hh.ru: login, search, vacancy details, apply; batch and one-off response policies stay separate.
 - `.agents/skills/covering-letter-human/` — local skill with the anti-AI-signs checklist and the 4-paragraph letter rules (from the Russian Wikipedia essay «Признаки сгенерированности текста»).
 - `CV_GUIDELINES.md` — checklist for the manual CV variants (FinTech / CRM-BI / AI-MedTech), selected outcomes, skills grouping, localization and typography.
-- `auto_apply.py` — main pipeline: `fetch`, `apply`, and one-off `one`.
+- `auto_apply.py` — CLI for the main pipeline: `fetch`, `apply`, and one-off `one`.
+- `src/batch.py` — batch fetch/apply orchestration and triage packet building.
+- `src/one_off.py` — one-vacancy link flow, draft validation and send gate.
+- `src/vacancies.py` — canonical vacancy URLs/ids and draft token.
+- `src/journals.py` — fail-closed duplicate guard and journal persistence, including per-item batch writes.
+- `src/json_io.py` — shared JSON read/write helpers and tolerant report reader.
 - `ONE_OFF_PROMPT.md` — DSH instructions for a single vacancy link and confirmation gate.
+- `src/login_flow.py` — shared SMS-code polling and OTP field filling used by both login scripts.
 - `hh_login.py` — interactive SMS-code login.
 - `manual.py` — visible window for manual steps.
 - `post_report.py` — Slack report.

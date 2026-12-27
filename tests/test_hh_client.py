@@ -1,7 +1,7 @@
 """HHClient DOM parsing, tested against a tiny fake Playwright page."""
 import pytest
 
-from hh_client import HHCaptchaError, HHClient
+from hh_client import HHCaptchaError, HHClient, HHError
 
 
 class Locator:
@@ -219,3 +219,80 @@ def test_one_apply_missing_letter_field_does_not_submit():
     assert client_for(page).one_apply("https://hh.ru/vacancy/1", "Письмо") == (
         False, "no_letter_field")
     assert clicks["submit"] == 0
+
+
+def _batch_apply_page(submit_outcomes, reveal_letter=True):
+    page = FakePage(qa=[])
+    button = {"text": "Respond"}
+    textarea = {"text": ""}
+    submit = {"text": "Send"}
+    clicks = {"button": 0, "submit": 0}
+
+    def show_form():
+        clicks["button"] += 1
+        if reveal_letter:
+            page.nodes['[data-qa="vacancy-response-popup-form-letter-input"]'] = [textarea]
+            page.nodes['[data-qa="vacancy-response-submit-popup"]'] = [submit]
+
+    def do_submit():
+        clicks["submit"] += 1
+        outcome = submit_outcomes[min(clicks["submit"] - 1, len(submit_outcomes) - 1)]
+        if outcome == "captcha":
+            page.alerts = ["captcha required"]
+        elif outcome == "sent_alert":
+            page.alerts = ["Отклик отправлен"]
+        elif outcome == "sent_dom":
+            page.qa.append("vacancy-response-link-top-again")
+            page.alerts = ["Отклик отправлен"]
+        elif outcome == "unknown":
+            page.alerts = ["Что-то пошло не так"]
+
+    button["on_click"] = show_form
+    submit["on_click"] = do_submit
+    page.nodes['[data-qa="vacancy-response-link-top"]'] = [button]
+    return page, textarea, clicks
+
+
+def test_apply_trusts_explicit_sent_alert_without_dom_marker():
+    page, textarea, clicks = _batch_apply_page(["sent_alert"])
+
+    result = client_for(page).apply("https://hh.ru/vacancy/1", "Письмо")
+
+    assert result == (True, "sent")
+    assert textarea["value"] == "Письмо"
+    assert clicks == {"button": 1, "submit": 1}
+
+
+def test_apply_reclicks_submit_after_batch_captcha():
+    page, _, clicks = _batch_apply_page(["captcha", "sent_dom"])
+
+    result = client_for(page).apply("https://hh.ru/vacancy/1", "Письмо")
+
+    assert result == (True, "sent")
+    assert clicks == {"button": 1, "submit": 2}
+
+
+def test_apply_missing_letter_field_does_not_submit():
+    page, _, clicks = _batch_apply_page(["sent_dom"], reveal_letter=False)
+
+    assert client_for(page).apply("https://hh.ru/vacancy/1", "Письмо") == (
+        False, "no_letter_field")
+    assert clicks["submit"] == 0
+
+
+def test_apply_reports_unknown_when_neither_alert_nor_dom_confirms():
+    page, _, clicks = _batch_apply_page(["unknown"])
+
+    assert client_for(page).apply("https://hh.ru/vacancy/1", "Письмо") == (
+        False, "unknown:Что-то пошло не так")
+    assert clicks["submit"] == 1
+
+
+def test_apply_pre_submit_captcha_uses_batch_error_and_clicks_nothing():
+    page = FakePage()
+    page.body = "Подтвердите, что вы не робот"
+
+    with pytest.raises(HHError):
+        client_for(page).apply("https://hh.ru/vacancy/1", "Письмо")
+
+    assert page.nodes == {}

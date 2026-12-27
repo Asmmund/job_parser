@@ -2,4 +2,3 @@
 # hh_client uses the installed Google Chrome through channel="chrome".
 playwright>=1.40
 requests>=2.31
-pypdf>=4
