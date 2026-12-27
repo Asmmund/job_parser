@@ -8,7 +8,6 @@ SLACK_WEBHOOK_URL, falling back to the git-ignored ./.env (src/env_file.py).
 import argparse
 import json
 import os
-import pathlib
 import sys
 import time
 from dataclasses import dataclass, field
@@ -16,6 +15,7 @@ from dataclasses import dataclass, field
 import requests
 
 from env_file import load_env
+from json_io import read_json_or_default
 from vacancies import vacancy_id
 
 # Chapter order follows this mapping; a new integration is one entry here.
@@ -32,17 +32,6 @@ class SourceStats:
     sent: int = 0
     failed: int = 0
     letters: list = field(default_factory=list)
-
-
-def read_json(path, default):
-    p = pathlib.Path(path)
-    if not p.is_file():
-        return default
-    try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        print(f"[warn] {p}: {exc}", file=sys.stderr)
-        return default
 
 
 def status_icon(status):
@@ -261,10 +250,10 @@ def main(argv=None):
     load_env()
     hook = os.getenv("SLACK_WEBHOOK_URL")
 
-    candidates = read_json(args.candidates, [])
-    meta = read_json(args.meta, {})
-    letters = read_json(args.letters, {}).get("letters", [])
-    log = read_json(args.log, {})
+    candidates = read_json_or_default(args.candidates, [])
+    meta = read_json_or_default(args.meta, {})
+    letters = read_json_or_default(args.letters, {}).get("letters", [])
+    log = read_json_or_default(args.log, {})
 
     opened = args.opened if args.opened is not None else meta.get("opened", len(candidates))
     found = args.found if args.found is not None else meta.get("found", len(candidates))

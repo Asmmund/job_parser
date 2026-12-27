@@ -8,7 +8,7 @@ import matching
 import triage_cache
 import zarplata_client
 from hh_client import HHClient
-from journals import APPLIED_LOG, SEEN_JOBS, seen_entry
+from journals import APPLIED_LOG, persist_batch_attempt
 from json_io import read_json, write_json
 from vacancies import vacancy_id
 
@@ -255,15 +255,11 @@ def cmd_apply(args, client_cls=HHClient):
                 ok, msg = False, f"error:{type(e).__name__}"
             if not ok and msg == "no_letter_field":
                 msg = "blocked:employer_questionnaire"
-            log[vid] = "sent" if ok else msg
             # Record the outcome before moving on: the browser teardown at the
             # end of the run can stall, and this log is what prevents duplicates.
-            write_json(log_path, log)
-            cache_path = SEEN_JOBS
-            cache = read_json(cache_path, {})
-            cache[vid] = seen_entry(item.get("title", ""), "sent" if ok else "open")
-            write_json(cache_path, cache)
-            print(f"[{'sent' if ok else msg}] {vid} {item.get('title', '')[:50]}", file=sys.stderr)
+            status = "sent" if ok else msg
+            persist_batch_attempt(vid, item.get("title", ""), status, log)
+            print(f"[{status}] {vid} {item.get('title', '')[:50]}", file=sys.stderr)
             time.sleep(pause)
 
     write_json(log_path, log)

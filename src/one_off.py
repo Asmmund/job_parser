@@ -1,11 +1,10 @@
 """One-vacancy link flow: details, draft validation and confirmed send."""
 import contextlib
-import json
-import pathlib
 import sys
 
 import journals
 from hh_client import HHCaptchaError, HHClient
+from json_io import read_json
 from vacancies import canonical_vacancy_url, draft_token
 
 OPERATOR_ACTION = "требует действий оператора"
@@ -32,7 +31,7 @@ def _is_captcha_error(exc):
 
 def _read_one_draft(path, canonical_url):
     try:
-        data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+        data = read_json(path, None)
     except (OSError, UnicodeError, ValueError, TypeError):
         return None
     if not isinstance(data, dict):

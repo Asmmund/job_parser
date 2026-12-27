@@ -70,3 +70,13 @@ def persist_attempt(vacancy_id, title, status, applied, seen, now=None):
     record_attempt(applied, seen, vacancy_id, title, status, now)
     write_json(APPLIED_LOG, applied)
     write_json(SEEN_JOBS, seen)
+
+
+def persist_batch_attempt(vacancy_id, title, status, applied,
+                          applied_path=APPLIED_LOG, seen_path=SEEN_JOBS, now=None):
+    """Persist one batch result applied-first, then refresh its seen entry."""
+    applied[vacancy_id] = status
+    write_json(applied_path, applied)
+    seen = read_json(seen_path, {})
+    seen[vacancy_id] = seen_entry(title, status, now)
+    write_json(seen_path, seen)

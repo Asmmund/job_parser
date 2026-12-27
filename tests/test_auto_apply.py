@@ -229,3 +229,60 @@ def test_cmd_apply_skips_sent_vacancy_and_journals_normalized_result(
     assert seen["2"]["title"] == "Questionnaire"
     assert "1" not in seen
     assert "already sent" in capsys.readouterr().err
+
+
+def test_cmd_apply_retries_non_sent_and_persists_before_teardown(
+        tmp_path, monkeypatch, capsys):
+    import json
+
+    import auto_apply
+
+    monkeypatch.chdir(tmp_path)
+    letters = tmp_path / "letters.json"
+    letters.write_text(json.dumps({"letters": [
+        {"url": "https://hh.ru/vacancy/1", "title": "Finished", "text": "first"},
+        {"url": "https://hh.ru/vacancy/2", "title": "Retry", "text": "second"},
+    ]}), encoding="utf-8")
+    (tmp_path / "applied_log.json").write_text(json.dumps({
+        "1": "sent:questionnaire_filled",
+        "2": "blocked:captcha",
+    }), encoding="utf-8")
+    (tmp_path / "seen_jobs.json").write_text(json.dumps({
+        "keep": {"status": "seen", "title": "Keep", "ts": 1},
+    }), encoding="utf-8")
+
+    class FakeClient:
+        apply_calls = []
+
+        def __init__(self, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            applied = json.loads((tmp_path / "applied_log.json").read_text(encoding="utf-8"))
+            seen = json.loads((tmp_path / "seen_jobs.json").read_text(encoding="utf-8"))
+            assert applied["2"] == "sent"
+            assert seen["2"]["status"] == "sent"
+            assert seen["keep"]["title"] == "Keep"
+            return False
+
+        def apply(self, url, text):
+            self.apply_calls.append((url, text))
+            return True, "sent"
+
+    monkeypatch.setattr(auto_apply, "HHClient", FakeClient)
+    args = type("Args", (), {
+        "letters": str(letters), "only": None, "pause": 0, "headless": True,
+    })()
+
+    assert auto_apply.cmd_apply(args) == 0
+    assert FakeClient.apply_calls == [("https://hh.ru/vacancy/2", "second")]
+    applied = json.loads((tmp_path / "applied_log.json").read_text(encoding="utf-8"))
+    seen = json.loads((tmp_path / "seen_jobs.json").read_text(encoding="utf-8"))
+    assert applied == {"1": "sent:questionnaire_filled", "2": "sent"}
+    assert seen["keep"] == {"status": "seen", "title": "Keep", "ts": 1}
+    assert seen["2"]["status"] == "sent"
+    assert seen["2"]["title"] == "Retry"
+    assert capsys.readouterr().err == "[skip] 1 already sent\n[sent] 2 Retry\n"
