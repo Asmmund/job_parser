@@ -8,6 +8,7 @@ import matching
 import triage_cache
 import zarplata_client
 from hh_client import HHClient
+from src.career_habr_client import search as career_search
 from journals import APPLIED_LOG, persist_batch_attempt
 from json_io import read_json, write_json
 from vacancies import vacancy_id
@@ -150,6 +151,17 @@ def fetch_area(client, area, pages, days=2, zarplata=zarplata_client, decisions=
             if _accept(v, seen, decisions):
                 v["query"] = q
         print(f"[*] {q} zarplata: {len(items)} raw, total {len(seen)}", file=sys.stderr)
+        # career.habr.com search (same query, area=1, no days filter - it has no date range)
+        try:
+            items = career_search(q, area=1)
+        except Exception as e:
+            print(f"[warn] career.habr {q}: {e}", file=sys.stderr)
+            items = []
+        for v in items:
+            if _accept(v, seen, decisions):
+                v["query"] = q
+                v["origin"] = "career.habr.com"
+        print(f"[*] {q} career.habr: {len(items)} raw, total {len(seen)}", file=sys.stderr)
     return sorted(seen.values(), key=lambda v: -v["score"])
 
 

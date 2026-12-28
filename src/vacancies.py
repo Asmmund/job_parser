@@ -3,7 +3,7 @@ import hashlib
 import re
 from urllib.parse import urlsplit
 
-VACANCY_HOSTS = {"hh.ru", "www.hh.ru", "zarplata.ru", "www.zarplata.ru"}
+VACANCY_HOSTS = {"hh.ru", "www.hh.ru", "zarplata.ru", "www.zarplata.ru", "career.habr.com", "www.career.habr.com"}
 
 
 def canonical_vacancy_url(raw):
