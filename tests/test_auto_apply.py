@@ -153,6 +153,7 @@ def test_cmd_fetch_re_evaluates_with_description_and_updates_decision(tmp_path, 
 
     monkeypatch.setattr(auto_apply, "HHClient", FakeClient)
     monkeypatch.setattr(auto_apply, "zarplata_client", FakeZarplata())
+    monkeypatch.setattr(auto_apply.batch, "career_search", lambda *args, **kwargs: [])
     args = type("Args", (), {
         "cache": str(tmp_path / "seen.json"),
         "area": 1, "pages": 1, "days": 2, "max_details": 10,
