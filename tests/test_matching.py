@@ -185,8 +185,6 @@ def test_auto_apply_wrappers_delegate_to_matching():
      "non_it_domain"),
     ("Обязанности: планировать сроки, бюджет и отчётность. Опыт управления проектами.",
      "non_it_domain"),
-    ("Формат работы: нахождение в Узбекистане обязательно, удалённо.",
-     "work_format"),
     ("Требуется опыт запуска Forex/CFD-брокера с нуля, знание MT4/MT5.",
      "missing_experience"),
     ("Обязателен опыт работы с карточным процессингом и АБС-платформой банка.",
@@ -197,13 +195,25 @@ def test_auto_apply_wrappers_delegate_to_matching():
      "engineering_ic"),
     ("Ищем PR-менеджера: ИТ-компания, CRM-платформа, продвижение продукта.",
      "marketing_or_pr"),
-    ("ИТ-проекты, CRM. Работа без удалёнки, только в офисе.", "work_format"),
 ])
 def test_description_rejects_wrong_role_domain_or_format(description, reason):
     result = matching.evaluate({"title": "Руководитель проектов", "description": description})
 
     assert not result.accepted
     assert reason in result.reasons
+
+
+@pytest.mark.parametrize("description", [
+    "ИТ-проекты, CRM. Нахождение в Узбекистане обязательно, удалённо.",
+    "ИТ-проекты, CRM. Работа без удалёнки, только в офисе.",
+])
+def test_location_and_work_format_do_not_reject(description):
+    result = matching.evaluate({
+        "title": "Руководитель проектов",
+        "description": description,
+    })
+
+    assert result.accepted, result.reason
 
 
 def test_description_alternative_banking_platforms_do_not_reject():

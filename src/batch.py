@@ -7,8 +7,8 @@ import time
 import matching
 import triage_cache
 import zarplata_client
+from career_habr_client import search as career_search
 from hh_client import HHClient
-from src.career_habr_client import search as career_search
 from journals import APPLIED_LOG, persist_batch_attempt
 from json_io import read_json, write_json
 from vacancies import vacancy_id
