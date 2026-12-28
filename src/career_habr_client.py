@@ -239,3 +239,4 @@ def search(query, area=1, timeout=None):
                 alert_key="career_habr_parse_error",
             )
         raise
+

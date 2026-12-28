@@ -4,10 +4,13 @@ Runs the parser repeatedly and reports request/failure counts so CI can
 fail when the error rate exceeds 1%.
 """
 
+# Standard library imports
 import time
 
+# Third-party imports
 from locust import HttpUser, between, task
 
+# Local application imports
 from src.career_habr_client import search
 
 
