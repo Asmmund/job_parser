@@ -78,7 +78,9 @@ canonical URL, newline, exact text). Sending is blocked unless the draft text an
 `--headless` hides the browser and fails on captcha.
 
 In DSH, follow [ONE_OFF_PROMPT.md](ONE_OFF_PROMPT.md): load `covering-letter-human`,
-write the four-paragraph letter in the vacancy language, perform its audit and
+write the four-paragraph letter in the vacancy language starting with motivation
+or role context, develop one documented episode, keep named tools to 1–2 in
+natural prose, and avoid arrows, raw fractions and resume labels. Perform its audit and
 four self-tests, then run the section 11 confidence gate (regenerate above 70%
 for at most three attempts total and keep the lowest-scoring valid candidate),
 and show the letter with the audit and attempt records before any send. Only
@@ -133,7 +135,7 @@ git push -u origin feature/<name>
 ## Layout
 
 - `src/hh_client.py` — Playwright client for hh.ru: login, search, vacancy details, apply; batch and one-off response policies stay separate.
-- `.agents/skills/covering-letter-human/` — local skill with the anti-AI-signs checklist and the 4-paragraph letter rules (from the Russian Wikipedia essay «Признаки сгенерированности текста»).
+- `.agents/skills/covering-letter-human/` — local skill with the anti-AI-signs checklist, the 4-paragraph letter rules and the style review rules (motivation-first opening, one documented episode, mixed rhythm, no keyword stacks or resume shorthand).
 - `CV_GUIDELINES.md` — checklist for the manual CV variants (FinTech / CRM-BI / AI-MedTech), selected outcomes, skills grouping, localization and typography.
 - `auto_apply.py` — CLI for the main pipeline: `fetch`, `apply`, and one-off `one`.
 - `src/batch.py` — batch fetch/apply orchestration and triage packet building.
