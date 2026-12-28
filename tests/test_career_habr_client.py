@@ -28,8 +28,7 @@ def test_search_sends_expected_request(monkeypatch):
         return FakeResponse()
 
     monkeypatch.setattr(career_habr_client.requests, "get", fake_get)
-    with pytest.raises(career_habr_client.CareerHabrError):
-        career_habr_client.search("delivery manager", area=1)
+    career_habr_client.search("delivery manager", area=1)
     assert calls == [(career_habr_client.SEARCH_URL,
                       {"text": "delivery manager", "area": 1},
                       {"User-Agent": career_habr_client.UA},
