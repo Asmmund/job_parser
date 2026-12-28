@@ -4,3 +4,12 @@
 # ruff is pinned so a new release cannot silently change what CI gates on.
 pytest>=8
 ruff==0.17.7
+
+# Observability (Prometheus metrics exported by career_habr_client.py).
+prometheus_client>=0.20
+
+# Load testing (used by CI load-test step).
+locust>=2.15
+
+# Health check endpoint (used by CI/CD health-check step).
+flask>=3.0
