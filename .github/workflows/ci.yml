@@ -1,36 +1,57 @@
-name: CI
+name: CI Pipeline
 
-"on":
-  pull_request:
+on:
   push:
     branches: [main]
-
-permissions:
-  contents: read
-
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  pull_request:
+    branches: [main]
 
 jobs:
-  tests-and-lint:
-    name: tests + lint
+  test-and-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v4
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements*.txt
+          python-version: '3.12'
 
       - name: Install dependencies
-        run: python -m pip install -r requirements-dev.txt
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
 
-      - name: "Lint: ruff check"
+      - name: Run lint
         run: ruff check .
 
-      - name: "Tests: pytest"
-        run: pytest tests/ -q
+      - name: Run unit tests
+        run: pytest tests/ -v --ignore=tests/load_test.py
+
+      - name: Run health check
+        run: |
+          python src/health_check.py &
+          sleep 5
+          curl -s -f http://localhost:5001/health | grep -q '"status":"healthy"'
+        timeout-minutes: 1
+
+      - name: Run load test
+        run: |
+          locust -f tests/load_test.py --headless -u 10 -r 2 -t 60s --csv locust_stats
+          python - <<'EOF'
+          import csv, sys
+          with open('locust_stats_stats_history.csv') as f:
+              reader = csv.DictReader(f)
+              rows = list(reader)
+          if not rows:
+              print("No load test stats found")
+              sys.exit(1)
+          last = rows[-1]
+          total_requests = int(last.get('Request Count', 0))
+          failures = int(last.get('Failure Count', 0))
+          error_rate = (failures / total_requests * 100) if total_requests else 0
+          print(f"Load test: {total_requests} requests, {failures} failures, error rate {error_rate:.2f}%")
+          if error_rate > 1.0:
+              print("FAIL: error rate exceeds 1% threshold")
+              sys.exit(1)
+          EOF

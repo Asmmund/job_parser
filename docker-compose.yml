@@ -1,0 +1,13 @@
+services:
+  job_parser:
+    build: .
+    env_file: .env
+    environment:
+      - PYTHONPATH=src
+      - HEADLESS=true
+    volumes:
+      - ./.hh_profile:/app/.hh_profile
+      - ./seen_jobs.json:/app/seen_jobs.json
+      - ./applied_log.json:/app/applied_log.json
+      - ./run_meta.json:/app/run_meta.json
+    restart: unless-stopped
