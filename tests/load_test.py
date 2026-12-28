@@ -5,6 +5,8 @@ fail when the error rate exceeds 1%.
 """
 
 import time
+
+
 from locust import HttpUser, task, between
 
 from src.career_habr_client import search
