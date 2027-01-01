@@ -188,6 +188,7 @@ def test_career_habr_chapter_reports_links_and_send_stats():
         "*Sent*": "1", "*Failed/manual*": "1", "*Acceptance rate*": "50%",
     }
     lines = section_texts(blocks)
+    assert "📝 Письма: 2 попыток · 50% успешно" in lines
     assert any("<https://career.habr.com/vacancies/1000171140|Habr PM> — sent · "
                "via career.habr.com" in line for line in lines)
     assert any("<https://career.habr.com/vacancies/1000167908|Habr PM 2> — "

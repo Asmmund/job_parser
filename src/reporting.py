@@ -157,7 +157,7 @@ def build_blocks(found, opened, letters, log, origins=None, candidates=()):
 
     blocks = [
         {"type": "header", "text": {"type": "plain_text",
-                                    "text": f"Igor: {sources} applications"}},
+                                     "text": f"Igor: {sources} applications"}},
         {"type": "section", "text": {"type": "mrkdwn", "text": (
             f"*{total_sent} submitted* · {total_selected} selected · "
             f"{total_opened} opened · {total_found} found")}},
@@ -168,6 +168,12 @@ def build_blocks(found, opened, letters, log, origins=None, candidates=()):
         blocks.append({"type": "header", "text": {"type": "plain_text", "text": s.label}})
         blocks.append({"type": "section", "fields": _fields(s)})
         blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": _icon_line(s)}})
+
+        if s.selected:
+            success_rate = s.sent / s.selected * 100
+            blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": (
+                f"📝 Письма: {s.selected} попыток · {success_rate:.0f}% успешно")}})
+
         for _, url, title, raw in s.letters:
             via = f" · via {s.label}" if s.origin != "hh" else ""
             blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": (
