@@ -11,6 +11,7 @@ import os
 import sys
 import time
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 import requests
 
@@ -19,7 +20,11 @@ from json_io import read_json_or_default
 from vacancies import vacancy_id
 
 # Chapter order follows this mapping; a new integration is one entry here.
-SOURCE_NAMES = {"hh": "hh.ru", "zarplata": "zarplata.ru"}
+SOURCE_NAMES = {
+    "hh": "hh.ru",
+    "zarplata": "zarplata.ru",
+    "career_habr": "career.habr.com",
+}
 
 
 @dataclass
@@ -71,9 +76,16 @@ def aggregate(found, opened, letters, log, origins=None, candidates=()):
     selected_by, sent_by = {}, {}
     for item in letters:
         vid = vacancy_id(item["url"])
-        origin = letter_origin.get(vid, "hh")
+        url = item.get("url") or ""
+        origin = letter_origin.get(vid)
+        if not origin:
+            host = (urlsplit(url).hostname or "").lower()
+            origin = "career_habr" if host == "career.habr.com" else "hh"
         raw = str(log.get(vid, "not_processed"))
-        rows.append((origin, vid, item.get("title", ""), raw))
+        if not url:
+            url = (f"https://career.habr.com/vacancies/{vid}" if origin == "career_habr"
+                   else f"https://hh.ru/vacancy/{vid}")
+        rows.append((origin, vid, url, item.get("title", ""), raw))
         selected_by[origin] = selected_by.get(origin, 0) + 1
         if raw.startswith("sent"):
             sent_by[origin] = sent_by.get(origin, 0) + 1
@@ -95,7 +107,8 @@ def aggregate(found, opened, letters, log, origins=None, candidates=()):
             selected=selected,
             sent=sent,
             failed=selected - sent,
-            letters=[(vid, title, raw) for o, vid, title, raw in rows if o == origin],
+            letters=[(vid, url, title, raw)
+                     for o, vid, url, title, raw in rows if o == origin],
         ))
     return stats
 
@@ -108,7 +121,7 @@ def acceptance_rate(stats):
 
 def _icon_counts(stats):
     counts = {"✅": 0, "↩️": 0, "⏭️": 0, "⚠️": 0}
-    for _, _, raw in stats.letters:
+    for _, _, _, raw in stats.letters:
         counts[status_icon(raw)] += 1
     return counts
 
@@ -139,6 +152,7 @@ def build_blocks(found, opened, letters, log, origins=None, candidates=()):
     total_opened = sum(s.opened for s in stats)
     total_selected = sum(s.selected for s in stats)
     total_sent = sum(s.sent for s in stats)
+    total_failed = sum(s.failed for s in stats)
     sources = " + ".join(s.label for s in stats)
 
     blocks = [
@@ -154,18 +168,19 @@ def build_blocks(found, opened, letters, log, origins=None, candidates=()):
         blocks.append({"type": "header", "text": {"type": "plain_text", "text": s.label}})
         blocks.append({"type": "section", "fields": _fields(s)})
         blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": _icon_line(s)}})
-        for vid, title, raw in s.letters:
+        for _, url, title, raw in s.letters:
             via = f" · via {s.label}" if s.origin != "hh" else ""
             blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": (
-                f"{status_icon(raw)} <https://hh.ru/vacancy/{vid}|{title}> — {raw}{via}")}})
+                f"{status_icon(raw)} <{url}|{title}> — {raw}{via}")}})
         blocks.append({"type": "divider"})
 
     blocks.append({"type": "section", "fields": [
         {"type": "mrkdwn", "text": f"*TOTAL found*\n{total_found}"},
         {"type": "mrkdwn", "text": f"*TOTAL selected*\n{total_selected}"},
         {"type": "mrkdwn", "text": f"*TOTAL sent*\n{total_sent}"},
+        {"type": "mrkdwn", "text": f"*TOTAL failed/manual*\n{total_failed}"},
     ]})
-    non_sent = sorted({raw for s in stats for _, _, raw in s.letters
+    non_sent = sorted({raw for s in stats for _, _, _, raw in s.letters
                        if not raw.startswith("sent")})
     blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": (
         "Non-sent outcomes: " + (", ".join(non_sent) if non_sent else "none"))}]})
@@ -268,9 +283,6 @@ def main(argv=None):
         return 0
     if not hook:
         print("SLACK_WEBHOOK_URL not set (env or .env) - report not posted", file=sys.stderr)
-        return 2
-    if not letters:
-        print("nothing to report: letters list is empty", file=sys.stderr)
         return 2
 
     response = requests.post(hook, json=payload, timeout=20)

@@ -1,8 +1,10 @@
 """Batch pipeline: search vacancies, cache decisions, build triage, send letters."""
+import contextlib
 import json
 import pathlib
 import sys
 import time
+from urllib.parse import urlsplit
 
 import matching
 import triage_cache
@@ -121,7 +123,12 @@ def _accept(vacancy, seen, decisions):
     return True
 
 
-def fetch_area(client, area, pages, days=2, zarplata=zarplata_client, decisions=None):
+def _is_habr_url(url):
+    return (urlsplit(url).hostname or "").lower() == "career.habr.com"
+
+
+def fetch_area(client, area, pages, days=3, zarplata=zarplata_client, decisions=None,
+               career_habr=None):
     seen = {}
     extra = {"search_period": days} if days else None
     for q in QUERIES:
@@ -150,18 +157,36 @@ def fetch_area(client, area, pages, days=2, zarplata=zarplata_client, decisions=
             if _accept(v, seen, decisions):
                 v["query"] = q
         print(f"[*] {q} zarplata: {len(items)} raw, total {len(seen)}", file=sys.stderr)
+    if career_habr is not None:
+        try:
+            items = career_habr.search(days=days)
+        except Exception as e:
+            print(f"[warn] career_habr: {e}", file=sys.stderr)
+            items = []
+        for v in items:
+            v["origin"] = "career_habr"
+            if _accept(v, seen, decisions):
+                v["query"] = "suitable"
+        print(f"[*] career_habr suitable: {len(items)} raw, total {len(seen)}", file=sys.stderr)
     return sorted(seen.values(), key=lambda v: -v["score"])
 
 
-def cmd_fetch(args, client_cls=HHClient, zarplata=zarplata_client):
+def cmd_fetch(args, client_cls=HHClient, zarplata=zarplata_client, habr_client_cls=None):
     cache_path = pathlib.Path(args.cache)
     cache = prune_cache(read_json(cache_path, {}))
 
     decisions = []
     out, skipped, cached = [], 0, 0
-    with client_cls(headless=args.headless, profile_dir="./.hh_profile") as client:
+    with contextlib.ExitStack() as stack:
+        client = stack.enter_context(
+            client_cls(headless=args.headless, profile_dir="./.hh_profile"))
+        habr_client = None
+        if habr_client_cls is not None and getattr(args, "habr", False):
+            habr_client = stack.enter_context(habr_client_cls(
+                headless=args.headless, profile_dir="./.career_habr_profile",
+                playwright=client._pw))
         jobs = fetch_area(client, args.area, args.pages, days=args.days,
-                          zarplata=zarplata, decisions=decisions)
+                          zarplata=zarplata, decisions=decisions, career_habr=habr_client)
         print(f"[*] {len(jobs)} title-filtered vacancies (published in last {args.days} days)",
               file=sys.stderr)
 
@@ -171,8 +196,15 @@ def cmd_fetch(args, client_cls=HHClient, zarplata=zarplata_client):
             if known.get("status") in ("sent", "already", "rejected", "seen") and not args.recheck:
                 cached += 1
                 continue
+            if _is_habr_url(job["url"]):
+                if habr_client is None:
+                    print(f"[warn] details {job['url']}: career_habr unavailable", file=sys.stderr)
+                    continue
+                detail_client = habr_client
+            else:
+                detail_client = client
             try:
-                d = client.details(job["url"])
+                d = detail_client.details(job["url"])
             except Exception as e:
                 print(f"[warn] details {job['url']}: {e}", file=sys.stderr)
                 continue
@@ -234,7 +266,7 @@ def cmd_fetch(args, client_cls=HHClient, zarplata=zarplata_client):
     return 0
 
 
-def cmd_apply(args, client_cls=HHClient):
+def cmd_apply(args, client_cls=HHClient, habr_client_cls=None):
     letters = json.loads(pathlib.Path(args.letters).read_text())["letters"]
     if args.only:
         letters = [x for x in letters if vacancy_id(x["url"]) in args.only]
@@ -243,16 +275,35 @@ def cmd_apply(args, client_cls=HHClient):
     log = read_json(log_path, {})
 
     headless = bool(args.headless)
-    with client_cls(headless=headless, profile_dir="./.hh_profile") as client:
+    needs_hh = any(not _is_habr_url(item["url"]) for item in letters)
+    with contextlib.ExitStack() as stack:
+        client = None
+        if needs_hh:
+            client = stack.enter_context(
+                client_cls(headless=headless, profile_dir="./.hh_profile"))
+        habr_client = None
+        if (habr_client_cls is not None and getattr(args, "habr", False)
+                and any(_is_habr_url(item["url"]) for item in letters)):
+            habr_client = stack.enter_context(habr_client_cls(
+                headless=headless, profile_dir="./.career_habr_profile",
+                playwright=client._pw if client is not None else None))
         for item in letters:
             vid = vacancy_id(item["url"])
             if log.get(vid, "").startswith("sent"):
                 print(f"[skip] {vid} already sent", file=sys.stderr)
                 continue
             try:
-                ok, msg = client.apply(item["url"], item["text"])
+                if _is_habr_url(item["url"]):
+                    if habr_client is None:
+                        ok, msg = False, "error:habr_unavailable"
+                    else:
+                        ok, msg = habr_client.apply(item["url"], item["text"])
+                else:
+                    ok, msg = client.apply(item["url"], item["text"])
             except Exception as e:
                 ok, msg = False, f"error:{type(e).__name__}"
+            if _is_habr_url(item["url"]) and "captcha" in str(msg).lower():
+                ok, msg = False, "blocked:captcha"
             if not ok and msg == "no_letter_field":
                 msg = "blocked:employer_questionnaire"
             # Record the outcome before moving on: the browser teardown at the
