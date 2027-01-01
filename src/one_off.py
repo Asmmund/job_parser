@@ -167,7 +167,11 @@ def run_one(args, client_cls=HHClient):
         try:
             data = json.loads(log_file.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, UnicodeError):
-            print(f"[warn] Не удалось прочитать {log_path}, пропускаем очистку")
+            print(f"[warn] Не удалось прочитать {log_path}, пропускаем очистку", file=sys.stderr)
+            return
+
+        if not isinstance(data, dict):
+            print(f"[warn] Неверный формат {log_path}, пропускаем очистку", file=sys.stderr)
             return
 
         cutoff = datetime.datetime.now() - datetime.timedelta(days=days)
