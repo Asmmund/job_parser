@@ -154,6 +154,43 @@ def _send_one(args, canonical_url, vacancy_id, title, text, applied, seen, clien
 
 
 def run_one(args, client_cls=HHClient):
+    import datetime
+    import json
+    import pathlib
+
+    def clean_old_logs(log_path, days=5):
+        """Удаляет записи из JSON-лога старше указанного количества дней."""
+        log_file = pathlib.Path(log_path)
+        if not log_file.exists():
+            return
+
+        try:
+            data = json.loads(log_file.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeError):
+            print(f"[warn] Не удалось прочитать {log_path}, пропускаем очистку", file=sys.stderr)
+            return
+
+        if not isinstance(data, dict):
+            print(f"[warn] Неверный формат {log_path}, пропускаем очистку", file=sys.stderr)
+            return
+
+        cutoff = datetime.datetime.now() - datetime.timedelta(days=days)
+        cleaned_data = {}
+        for key, value in data.items():
+            if isinstance(value, str) and "|" in value:
+                status, timestamp_str = value.split("|", 1)
+                try:
+                    timestamp = datetime.datetime.fromisoformat(timestamp_str)
+                    if timestamp >= cutoff:
+                        cleaned_data[key] = value
+                except ValueError:
+                    cleaned_data[key] = value  # Если не удалось распарсить дату, оставляем запись
+            else:
+                cleaned_data[key] = value
+        log_file.write_text(json.dumps(cleaned_data, ensure_ascii=False), encoding="utf-8")
+
+    clean_old_logs("applied_log.json", days=5)
+    clean_old_logs("seen_jobs.json", days=5)
     canonical_url = canonical_vacancy_url(getattr(args, "url", ""))
     if canonical_url is None:
         return _result(
