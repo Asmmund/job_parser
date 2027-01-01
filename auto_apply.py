@@ -15,6 +15,7 @@ import pathlib  # noqa: F401
 import sys
 
 import batch
+import career_habr_client
 import one_off
 import vacancies
 import zarplata_client
@@ -41,11 +42,13 @@ fetch_area = batch.fetch_area
 
 
 def cmd_fetch(args):
-    return batch.cmd_fetch(args, client_cls=HHClient, zarplata=zarplata_client)
+    return batch.cmd_fetch(args, client_cls=HHClient, zarplata=zarplata_client,
+                           habr_client_cls=career_habr_client.CareerHabrClient)
 
 
 def cmd_apply(args):
-    return batch.cmd_apply(args, client_cls=HHClient)
+    return batch.cmd_apply(args, client_cls=HHClient,
+                           habr_client_cls=career_habr_client.CareerHabrClient)
 
 
 def _run_one(args):
@@ -70,7 +73,9 @@ def main():
     f.add_argument("--pages", type=int, default=2)
     f.add_argument("--max-details", type=int, default=60)
     f.add_argument("--out", default="candidates.json")
-    f.add_argument("--days", type=int, default=2)
+    f.add_argument("--days", type=int, default=3)
+    f.add_argument("--habr", action="store_true",
+                   help="also fetch the logged-in career.habr.com suitable feed")
     f.add_argument("--cache", default="seen_jobs.json")
     f.add_argument("--packet", default="triage_packet.json")
     f.add_argument("--meta", default="run_meta.json")
@@ -86,6 +91,8 @@ def main():
     a.add_argument("--letters", required=True)
     a.add_argument("--only", nargs="*")
     a.add_argument("--pause", type=float, default=8.0)
+    a.add_argument("--habr", action="store_true",
+                   help="send career.habr.com letters through the logged-in browser")
     a.set_defaults(func=cmd_apply)
 
     o = sub.add_parser("one", parents=[browser])

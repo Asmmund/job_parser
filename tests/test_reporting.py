@@ -81,7 +81,7 @@ def test_build_blocks_names_every_source():
     blocks = build_blocks(found=42, opened=2, letters=letters, log={"1": "sent", "2": "sent"},
                           origins={"hh": 30, "zarplata": 12}, candidates=candidates)
 
-    assert blocks[0]["text"]["text"] == "Igor: hh.ru + zarplata.ru applications"
+    assert blocks[0]["text"]["text"] == "Igor: hh.ru + zarplata.ru + career.habr.com applications"
     assert blocks[1]["text"]["text"] == "*2 submitted* · 2 selected · 2 opened · 42 found"
     lines = section_texts(blocks)
     assert any("vacancy/1|Delivery Manager> — sent" in line and "via" not in line for line in lines)
@@ -95,9 +95,10 @@ def test_chapters_render_one_per_configured_source_in_order():
                           log={"1": "sent"})
 
     headers = [b["text"]["text"] for b in blocks if b["type"] == "header"]
-    assert headers == ["Igor: hh.ru + zarplata.ru applications", "hh.ru", "zarplata.ru"]
+    assert headers == ["Igor: hh.ru + zarplata.ru + career.habr.com applications",
+                       "hh.ru", "zarplata.ru", "career.habr.com"]
     dividers = [i for i, b in enumerate(blocks) if b["type"] == "divider"]
-    assert len(dividers) == 3  # summary + one per source chapter
+    assert len(dividers) == 4  # summary + one per source chapter
     assert blocks[-2]["fields"][0]["text"].startswith("*TOTAL found*")
     assert blocks[-1]["type"] == "context"
 
@@ -126,8 +127,8 @@ def test_unknown_origin_gets_own_chapter():
         candidates=[{"url": "https://hh.ru/vacancy/7", "origin": "avito"}])
 
     headers = [b["text"]["text"] for b in blocks if b["type"] == "header"]
-    assert headers == ["Igor: hh.ru + zarplata.ru + avito applications",
-                       "hh.ru", "zarplata.ru", "avito"]
+    assert headers == ["Igor: hh.ru + zarplata.ru + career.habr.com + avito applications",
+                       "hh.ru", "zarplata.ru", "career.habr.com", "avito"]
     assert any("via avito" in line for line in section_texts(blocks))
 
 
@@ -153,11 +154,104 @@ def test_future_source_in_source_names_gets_zero_chapter(monkeypatch):
     blocks = build_blocks(found=0, opened=0, letters=[], log={})
 
     headers = [b["text"]["text"] for b in blocks if b["type"] == "header"]
-    assert headers == ["Igor: hh.ru + zarplata.ru + avito.ru applications",
-                       "hh.ru", "zarplata.ru", "avito.ru"]
+    assert headers == ["Igor: hh.ru + zarplata.ru + career.habr.com + avito.ru applications",
+                       "hh.ru", "zarplata.ru", "career.habr.com", "avito.ru"]
     avito = blocks.index({"type": "header", "text": {"type": "plain_text", "text": "avito.ru"}})
     fields = dict(f["text"].split("\n", 1) for f in blocks[avito + 1]["fields"])
     assert fields["*Acceptance rate*"] == "n/a"
+
+
+def test_career_habr_chapter_reports_links_and_send_stats():
+    letters = [
+        {"url": "https://hh.ru/vacancy/1", "title": "HH PM"},
+        {"url": "https://career.habr.com/vacancies/1000171140", "title": "Habr PM"},
+        {"url": "https://career.habr.com/vacancies/1000167908", "title": "Habr PM 2"},
+    ]
+    candidates = [
+        {"url": "https://hh.ru/vacancy/1", "origin": "hh"},
+        {"url": "https://career.habr.com/vacancies/1000171140", "origin": "career_habr"},
+        {"url": "https://career.habr.com/vacancies/1000167908", "origin": "career_habr"},
+    ]
+    log = {"1": "sent", "1000171140": "sent", "1000167908": "blocked:captcha"}
+    blocks = build_blocks(found=10, opened=3, letters=letters, log=log,
+                          origins={"hh": 4, "zarplata": 2, "career_habr": 4},
+                          candidates=candidates)
+
+    headers = [b["text"]["text"] for b in blocks if b["type"] == "header"]
+    assert headers == ["Igor: hh.ru + zarplata.ru + career.habr.com applications",
+                       "hh.ru", "zarplata.ru", "career.habr.com"]
+    habr_block = next(i for i, b in enumerate(blocks)
+                      if b.get("text", {}).get("text") == "career.habr.com")
+    fields = dict(f["text"].split("\n", 1) for f in blocks[habr_block + 1]["fields"])
+    assert fields == {
+        "*Found*": "4", "*Opened*": "2", "*Selected*": "2",
+        "*Sent*": "1", "*Failed/manual*": "1", "*Acceptance rate*": "50%",
+    }
+    lines = section_texts(blocks)
+    assert any("<https://career.habr.com/vacancies/1000171140|Habr PM> — sent · "
+               "via career.habr.com" in line for line in lines)
+    assert any("<https://career.habr.com/vacancies/1000167908|Habr PM 2> — "
+               "blocked:captcha · via career.habr.com" in line for line in lines)
+    total = next(b for b in blocks if b["type"] == "section" and "fields" in b
+                 and b["fields"][0]["text"].startswith("*TOTAL found*"))
+    totals = dict(f["text"].split("\n", 1) for f in total["fields"])
+    assert totals == {
+        "*TOTAL found*": "10", "*TOTAL selected*": "3",
+        "*TOTAL sent*": "2", "*TOTAL failed/manual*": "1",
+    }
+    assert validate_payload(build_payload(found=10, opened=3, letters=letters, log=log,
+                                          origins={"hh": 4, "zarplata": 2, "career_habr": 4},
+                                          candidates=candidates)) == []
+
+
+def test_habr_letter_origin_falls_back_to_url_host_without_candidates():
+    letters = [
+        {"url": "https://hh.ru/vacancy/1", "title": "HH PM"},
+        {"url": "https://career.habr.com/vacancies/1000171140", "title": "Habr PM"},
+    ]
+    blocks = build_blocks(found=0, opened=0, letters=letters,
+                          log={"1": "sent", "1000171140": "sent"})
+    hh_index = next(i for i, b in enumerate(blocks)
+                    if b.get("text", {}).get("text") == "hh.ru")
+    habr_index = next(i for i, b in enumerate(blocks)
+                      if b.get("text", {}).get("text") == "career.habr.com")
+    hh_fields = dict(f["text"].split("\n", 1) for f in blocks[hh_index + 1]["fields"])
+    habr_fields = dict(f["text"].split("\n", 1) for f in blocks[habr_index + 1]["fields"])
+    assert hh_fields["*Selected*"] == "1"
+    assert habr_fields["*Selected*"] == "1"
+    assert any("career.habr.com/vacancies/1000171140|Habr PM" in line
+               for line in section_texts(blocks))
+
+
+def test_main_posts_zero_letter_report_for_all_three_sources(tmp_path, monkeypatch):
+    monkeypatch.setenv("SLACK_WEBHOOK_URL", "https://hooks.example/never")
+    posted = {}
+
+    class Response:
+        status_code = 200
+        text = "ok"
+
+    def fake_post(url, json=None, timeout=None):
+        posted["url"] = url
+        posted["json"] = json
+        return Response()
+
+    monkeypatch.setattr(reporting.requests, "post", fake_post)
+    code = reporting.main([
+        "--letters", str(tmp_path / "missing-letters.json"),
+        "--candidates", str(tmp_path / "missing-candidates.json"),
+        "--log", str(tmp_path / "missing-log.json"),
+        "--meta", str(tmp_path / "missing-meta.json"),
+    ])
+
+    assert code == 0
+    assert posted["url"] == "https://hooks.example/never"
+    payload = posted["json"]
+    assert validate_payload(payload) == []
+    headers = [b["text"]["text"] for b in payload["blocks"] if b["type"] == "header"]
+    assert headers == ["Igor: hh.ru + zarplata.ru + career.habr.com applications",
+                       "hh.ru", "zarplata.ru", "career.habr.com"]
+    assert "*0 submitted* · 0 selected · 0 opened · 0 found" in payload["blocks"][1]["text"]["text"]
 
 
 def test_build_payload_has_text_fallback_and_validates():

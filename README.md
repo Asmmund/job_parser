@@ -36,19 +36,28 @@ The session is stored in `./.hh_profile`, which is git-ignored.
 ## Running
 
 ```bash
-# 1. collect vacancies published in the last 2 days
-#    (dedupe via seen_jobs.json, compact package in triage_packet.json)
-PYTHONPATH=src:. ./venv/bin/python auto_apply.py fetch --days 2 --pages 2 --max-details 40
+# 1. collect vacancies published in the last 3 days from hh.ru, zarplata.ru
+#    and career.habr.com (dedupe via seen_jobs.json, compact package in triage_packet.json)
+PYTHONPATH=src:. ./venv/bin/python auto_apply.py fetch --days 3 --pages 2 --max-details 40 --habr
 
-# 2. submit the applications described by letters_batch.json
-PYTHONPATH=src:. ./venv/bin/python auto_apply.py apply --letters letters_batch.json
+# 2. submit the applications described by letters_batch.json (hh.ru and Habr)
+PYTHONPATH=src:. ./venv/bin/python auto_apply.py apply --letters letters_batch.json --habr
 
-# 3. post the Slack report
+# 3. post the Slack report (one chapter per source, including zero-activity sources)
 ./venv/bin/python post_report.py
+
+# scheduled entry point: fetch -> apply -> report, all three sources
+./schedule_run.sh
 
 # manual step (employer questionnaire, captcha) in a visible Chrome window
 PYTHONPATH=src:. ./venv/bin/python manual.py --url https://hh.ru/vacancy/140400298
 ```
+
+`schedule_run.sh` runs headless, defaults to `JOB_PARSER_DAYS=3`, passes `--habr`
+to both fetch and apply, and always posts the Slack report after the other
+stages (it still exits non-zero if a stage fails). The report covers `hh.ru`,
+`zarplata.ru` and `career.habr.com` with found/opened/selected/sent/failed
+counts and per-letter statuses, and posts even when no letters were selected.
 
 ## One-off vacancy link
 
@@ -147,7 +156,8 @@ git push -u origin feature/<name>
 - `src/login_flow.py` — shared SMS-code polling and OTP field filling used by both login scripts.
 - `hh_login.py` — interactive SMS-code login.
 - `manual.py` — visible window for manual steps.
-- `post_report.py` — Slack report.
+- `post_report.py` — Slack report (all configured sources + cover-letter stats).
+- `schedule_run.sh` — scheduled fetch/apply/report entry point.
 
 ## Language policy
 

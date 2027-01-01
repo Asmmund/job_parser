@@ -8,6 +8,7 @@ venv/
 # Authenticated browser profiles (session cookies — never commit)
 .hh_profile/
 .zarplata_profile/
+.career_habr_profile/
 
 # Local secrets and runtime artefacts
 .env

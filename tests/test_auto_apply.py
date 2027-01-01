@@ -62,6 +62,40 @@ def test_count_origins_per_source():
     assert count_origins(jobs) == {"hh": 2, "zarplata": 2}
 
 
+def test_fetch_area_defaults_to_three_days_and_includes_career_habr():
+    class EmptyHH:
+        def search(self, text, area=1, page_no=0, extra=None):
+            return []
+
+    class FakeHabr:
+        def __init__(self):
+            self.days = None
+
+        def search(self, days=None, query=None, pages=1):
+            self.days = days
+            return [{"title": "Delivery Manager",
+                     "url": "https://career.habr.com/vacancies/1000169472"}]
+
+    habr = FakeHabr()
+    jobs = fetch_area(EmptyHH(), area=1, pages=1, zarplata=None, career_habr=habr)
+
+    assert habr.days == 3
+    assert [j["url"] for j in jobs] == ["https://career.habr.com/vacancies/1000169472"]
+    assert jobs[0]["origin"] == "career_habr"
+    assert jobs[0]["query"] == "suitable"
+
+
+def test_cli_fetch_days_default_is_three(monkeypatch):
+    import auto_apply
+
+    captured = {}
+    monkeypatch.setattr(auto_apply, "cmd_fetch", lambda args: captured.update(vars(args)) or 0)
+    monkeypatch.setattr("sys.argv", ["auto_apply.py", "fetch"])
+    assert auto_apply.main() == 0
+    assert captured["days"] == 3
+    assert captured["habr"] is False
+
+
 def test_fetch_area_records_rejections_with_reasons():
     class Mixed:
         def search(self, text, area=1, page_no=0, extra=None):
@@ -153,7 +187,6 @@ def test_cmd_fetch_re_evaluates_with_description_and_updates_decision(tmp_path, 
 
     monkeypatch.setattr(auto_apply, "HHClient", FakeClient)
     monkeypatch.setattr(auto_apply, "zarplata_client", FakeZarplata())
-    monkeypatch.setattr(auto_apply.batch, "career_search", lambda *args, **kwargs: [])
     args = type("Args", (), {
         "cache": str(tmp_path / "seen.json"),
         "area": 1, "pages": 1, "days": 2, "max_details": 10,
