@@ -147,6 +147,66 @@ def _fields(stats):
 
 
 def build_blocks(found, opened, letters, log, origins=None, candidates=()):
+    # Собираем статистику по генерации писем
+    letter_stats = {}
+    for letter in letters:
+        origin = letter.get("origin", "hh")
+        if origin not in letter_stats:
+            letter_stats[origin] = {"attempts": 0, "successes": 0}
+        letter_stats[origin]["attempts"] += 1
+        # Условно считаем успешным, если письмо было отправлено
+        if log.get(vacancy_id(letter["url"]), "").startswith("sent"):
+            letter_stats[origin]["successes"] += 1
+
+    stats = aggregate(found, opened, letters, log, origins=origins, candidates=candidates)
+    total_found = sum(s.found for s in stats)
+    total_opened = sum(s.opened for s in stats)
+    total_selected = sum(s.selected for s in stats)
+    total_sent = sum(s.sent for s in stats)
+    total_failed = sum(s.failed for s in stats)
+    sources = " + ".join(s.label for s in stats)
+
+    blocks = [
+        {"type": "header", "text": {"type": "plain_text",
+                                     "text": f"Igor: {sources} applications"}},
+        {"type": "section", "text": {"type": "mrkdwn", "text": (
+            f"*{total_sent} submitted* · {total_selected} selected · "
+            f"{total_opened} opened · {total_found} found")}},
+        {"type": "divider"},
+    ]
+
+    for s in stats:
+        blocks.append({"type": "header", "text": {"type": "plain_text", "text": s.label}})
+        blocks.append({"type": "section", "fields": _fields(s)})
+        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": _icon_line(s)})
+
+        # Добавляем статистику по генерации писем
+        letter_stat = letter_stats.get(s.origin, {"attempts": 0, "successes": 0})
+        success_rate = (letter_stat["successes"] / letter_stat["attempts"] * 100) if letter_stat["attempts"] > 0 else 0
+        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": 
+            f"📝 Письма: {letter_stat["attempts"]} попыток · {success_rate:.0f}% успешно"}})
+
+        for _, url, title, raw in s.letters:
+            via = f" · via {s.label}" if s.origin != "hh" else ""
+            blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": (
+                f"{status_icon(raw)} <{url}|{title}> — {raw}{via}")}})
+        blocks.append({"type": "divider"})
+
+    blocks.append({"type": "section", "fields": [
+        {"type": "mrkdwn", "text": f"*TOTAL found*
+{total_found}"},
+        {"type": "mrkdwn", "text": f"*TOTAL selected*
+{total_selected}"},
+        {"type": "mrkdwn", "text": f"*TOTAL sent*
+{total_sent}"},
+        {"type": "mrkdwn", "text": f"*TOTAL failed/manual*
+{total_failed}"},
+    ]})
+    non_sent = sorted({raw for s in stats for _, _, _, raw in s.letters
+                       if not raw.startswith("sent")})
+    blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": (
+        "Non-sent outcomes: " + (", ".join(non_sent) if non_sent else "none"))}]})
+    return blocks
     stats = aggregate(found, opened, letters, log, origins=origins, candidates=candidates)
     total_found = sum(s.found for s in stats)
     total_opened = sum(s.opened for s in stats)
