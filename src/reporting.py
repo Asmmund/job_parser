@@ -12,6 +12,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
+import pathlib
 
 import requests
 
@@ -190,6 +191,27 @@ def build_blocks(found, opened, letters, log, origins=None, candidates=()):
                        if not raw.startswith("sent")})
     blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": (
         "Non-sent outcomes: " + (", ".join(non_sent) if non_sent else "none"))}]})
+
+
+    # Removed entities from log cleanup
+    removed_entities = []
+    removed_file = pathlib.Path(".removed_entities.json")
+    if removed_file.exists():
+        try:
+            removed_entities = json.loads(removed_file.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeError):
+            removed_entities = []
+
+    if removed_entities:
+        removed_ids = [list(e.keys())[0] if isinstance(e, dict) else str(e) for e in removed_entities]
+        removed_preview = ", ".join(removed_ids[:10])
+        if len(removed_ids) > 10:
+            removed_preview += " (+" + str(len(removed_ids) - 10) + ")"
+        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": f"""
+
+            🗑️ Removed {len(removed_entities)} old entries from applied_log.json and seen_jobs.json:
+            {removed_preview}"""}})
+
     return blocks
 
 
