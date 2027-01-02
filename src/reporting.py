@@ -8,11 +8,11 @@ SLACK_WEBHOOK_URL, falling back to the git-ignored ./.env (src/env_file.py).
 import argparse
 import json
 import os
+import pathlib
 import sys
 import time
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
-import pathlib
 
 import requests
 
